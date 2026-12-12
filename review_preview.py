@@ -1,6 +1,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -12,11 +13,13 @@ REPO = "entinyGram/engine"
 RELEASES = "repos/" + REPO + "/releases"
 
 
-def validate(release, host, version, digests, signed=False):
+def validate(release, host, version, digests, signed=False, update=False):
     require(re.fullmatch(r"[a-f0-9]{40}", host), "expected host SHA")
     require(len(version) <= 80 and re.fullmatch(r"\d+\.\d+\.\d+-[a-zA-Z0-9.-]+", version),
             "expected a preview version")
-    require(release["draft"] and release["prerelease"] and release["tag_name"] == f"engines-{host}",
+    require(not (update and signed), "update drafts must stay unpublished")
+    tag = f"engines-{host}-{version}" if update else f"engines-{host}"
+    require(release["draft"] and release["prerelease"] and release["tag_name"] == tag,
             "expected the matching unpublished preview")
     expected = {}
     for engine, digest in zip(("inugram", "extera"), digests, strict=True):
@@ -38,7 +41,8 @@ def main(args):
     require(args.draft > 0, "invalid draft number")
     endpoint = RELEASES + "/" + str(args.draft)
     release = json.loads(subprocess.check_output(["gh", "api", endpoint]))
-    assets = validate(release, args.host, args.version, args.sha256, args.publish)
+    assets = validate(release, args.host, args.version, args.sha256, args.publish,
+                      update=os.environ.get("UPDATE_EXISTING") == "true")
     if args.publish:
         subprocess.run(["gh", "api", "--method", "PATCH", endpoint, "-F", "draft=false", "-F",
                         "prerelease=true", "-f", "make_latest=false", "--jq", ".html_url"], check=True)

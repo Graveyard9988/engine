@@ -11,6 +11,10 @@ on:
         description: Engine version (for example 1.0.0)
         type: string
         required: true
+      update_existing:
+        description: Update an existing release for this Android build
+        type: boolean
+        default: false
       publish:
         description: Request approval to sign and publish both engines
         type: boolean
@@ -23,6 +27,7 @@ concurrency:
 env:
   HOST: ${{ inputs.android_commit }}
   VERSION: ${{ inputs.version }}
+  UPDATE_EXISTING: ${{ inputs.update_existing && 'true' || 'false' }}
 
 jobs:
   build:
@@ -42,6 +47,13 @@ jobs:
           node --test *.test.mjs
           python3 -B -m unittest discover -s . -p 'test_*.py'
           python3 -B -m unittest discover -s extera-bootstrap -p 'test_*.py'
+
+      - name: Check the published catalog before building
+        if: inputs.update_existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: node update_release.mjs --check release | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
         with:
@@ -171,7 +183,13 @@ jobs:
         env:
           ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
         run: node release.mjs --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
+      - name: Update the verified release for this build
+        if: inputs.update_existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node update_release.mjs --publish release
       - name: Publish to the engine repository
+        if: inputs.update_existing == false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

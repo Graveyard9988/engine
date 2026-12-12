@@ -21,6 +21,16 @@ class PreviewTests(unittest.TestCase):
     def test_accepts_reviewed_draft(self):
         self.assertEqual(len(validate(DRAFT, HOST, VERSION, DIGESTS)), 2)
 
+    def test_updates_require_a_separate_versioned_draft_and_cannot_publish_it(self):
+        draft = {**DRAFT, "tag_name": f"engines-{HOST}-{VERSION}"}
+        self.assertEqual(len(validate(draft, HOST, VERSION, DIGESTS, update=True)), 2)
+        with self.assertRaises(ValueError):
+            validate(DRAFT, HOST, VERSION, DIGESTS, update=True)
+        with self.assertRaises(ValueError):
+            validate(draft, HOST, VERSION, DIGESTS)
+        with self.assertRaises(ValueError):
+            validate(draft, HOST, VERSION, DIGESTS, signed=True, update=True)
+
     def test_rejects_unapproved_version_or_digest(self):
         for host, version, digests in [(HOST, "1.0.0", DIGESTS), ("main", VERSION, DIGESTS),
                                        (HOST, VERSION, DIGESTS[::-1]), (HOST, VERSION, ["1", "2"])]:

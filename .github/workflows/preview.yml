@@ -7,6 +7,10 @@ on:
         description: Draft prerelease ID
         type: string
         required: true
+      update_existing:
+        description: Update a published preview from a versioned draft
+        type: boolean
+        default: false
       host:
         description: Exact 40-character local Android host fingerprint
         type: string
@@ -32,6 +36,7 @@ env:
   DRAFT_ID: ${{ inputs.draft_id }}
   HOST: ${{ inputs.host }}
   VERSION: ${{ inputs.version }}
+  UPDATE_EXISTING: ${{ inputs.update_existing && 'true' || 'false' }}
   INU: ${{ inputs.inugram_sha256 }}
   EXTERA: ${{ inputs.extera_sha256 }}
 
@@ -57,6 +62,9 @@ jobs:
         shell: bash
         run: |
           python3 -B review_preview.py "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" | tee digests
+          if [ "$UPDATE_EXISTING" = true ]; then
+            node update_release.mjs --check preview | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           echo "Host $HOST" >> "$GITHUB_STEP_SUMMARY"
           cat digests >> "$GITHUB_STEP_SUMMARY"
 
@@ -79,7 +87,13 @@ jobs:
         env:
           ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
         run: node release.mjs --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
+      - name: Update the existing preview with the reviewed files
+        if: inputs.update_existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node update_release.mjs --publish preview
       - name: Publish after checking the uploaded catalog and both archives
+        if: inputs.update_existing == false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
