@@ -1,0 +1,29 @@
+{
+  "edits": [
+    {
+      "path": "worktree/build.gradle",
+      "before": "        classpath \"org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10\"\n    }\n}\nrepositories {\n    google()\n",
+      "after": "        classpath \"org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10\"\n        classpath 'com.chaquo.python:gradle:17.2.0'\n    }\n}\nrepositories {\n    google()\n"
+    },
+    {
+      "path": "worktree/TMessagesProj_App/build.gradle",
+      "before": "apply plugin: 'com.android.application'\napply plugin: 'org.telegram.build-app-plugin'\n",
+      "after": "apply plugin: 'com.android.application'\napply plugin: 'org.telegram.build-app-plugin'\napply plugin: 'com.chaquo.python'\n"
+    },
+    {
+      "path": "worktree/TMessagesProj_App/build.gradle",
+      "before": "dependencies {\n    implementation project(':TMessagesProj')\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'\n    implementation files('../TMessagesProj/libs/libgsaverification-client.aar')\n    implementation 'androidx.core:core:1.16.0'\n    if (!rootProject.ext.inuPluginless) {\n        implementation 'androidx.profileinstaller:profileinstaller:1.4.1'\n    }\n    if (embedInuEngine || externalEngines) {\n        shadowhookAar 'com.bytedance.android:shadowhook:2.0.1'\n    }\n",
+      "after": "dependencies {\n    implementation project(':TMessagesProj')\n    implementation project(':InuCore')\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'\n    implementation files('../TMessagesProj/libs/libgsaverification-client.aar')\n    implementation 'androidx.core:core:1.16.0'\n    implementation 'androidx.fragment:fragment:1.8.5'\n    implementation 'org.mvel:mvel2:2.5.2.Final'\n    implementation 'com.linkedin.dexmaker:dexmaker:2.28.6'\n    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:6.1'\n    if (!rootProject.ext.inuPluginless) {\n        implementation 'androidx.profileinstaller:profileinstaller:1.4.1'\n    }\n    if (embedInuEngine || externalEngines) {\n        shadowhookAar 'com.bytedance.android:shadowhook:2.0.1'\n    }\n"
+    },
+    {
+      "path": "worktree/TMessagesProj_App/build.gradle",
+      "before": "\nandroid {\n",
+      "after": "\nchaquopy {\n    defaultConfig {\n        version '3.11'\n        def pythonExecutable = System.getenv('CHAQUOPY_BUILD_PYTHON')\n        if (pythonExecutable) buildPython pythonExecutable\n        pip {\n            install 'setuptools'\n            install 'PyYAML'\n            install 'beautifulsoup4'\n            install 'debugpy'\n            install 'lxml'\n            install 'packaging'\n            install 'pillow'\n            install 'requests'\n        }\n    }\n}\n\nandroid {\n"
+    },
+    {
+      "path": "worktree/TMessagesProj_App/build.gradle",
+      "before": "androidComponents {\n    onVariants(selector().withBuildType('debug')) { variant ->\n        variant.packaging.jniLibs.keepDebugSymbols.add('**/libinu_native.so')\n    }\n}\n",
+      "after": "androidComponents {\n    onVariants(selector().withBuildType('debug')) { variant ->\n        variant.packaging.jniLibs.keepDebugSymbols.add('**/libinu_native.so')\n    }\n}\n\napply from: '../../engine/exteragram/engine/engine.gradle'\n"
+    }
+  ]
+}

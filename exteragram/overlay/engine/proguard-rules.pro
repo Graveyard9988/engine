@@ -1,0 +1,25 @@
+-keep class app.exteraless.plugins.** { *; }
+-keep class app.exteraless.debug.** { *; }
+-keep class com.exteragram.messenger.plugins.** { *; }
+-keep class desu.inugram.helpers.plugins.PythonPluginUi {
+    public static void openEngineSettings(org.telegram.ui.ActionBar.BaseFragment);
+}
+-keep class org.telegram.ui.Wallet.WalletPluginFreeze { *; }
+-keep class tw.nekomimi.nekogram.helpers.AppRestartHelper { *; }
+-keep class de.robv.android.xposed.** { *; }
+-dontwarn javax.script.**
+-dontwarn org.mvel2.jsr223.**
+-keep class org.telegram.messenger.R { *; }
+-keep class org.telegram.messenger.R$* { *; }
+-keep class com.exteragram.messenger.** { *; }
+-keep class app.exteraless.components.** { *; }
+-keep class org.telegram.messenger.* { *; }
+-keepclassmembers class org.telegram.tgnet.** { *; }
+-keep class kotlin.** { *; }
+-keep class com.google.android.material.** { *; }
+-keep class com.google.zxing.** { *; }
+-keep class com.google.android.collect.** { *; }
+-keep class org.mvel2.** { *; }
+-keep class com.android.dx.** { *; }
+-dontwarn com.android.dx.**
+-dontwarn org.mvel2.**

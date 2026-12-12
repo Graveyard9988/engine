@@ -49,6 +49,14 @@ def zip_fixture(name='__init__.py', data=b''):
         archive.writestr(name, data)
     return target.getvalue()
 
+def sdk_fixture(skip=None):
+    target = io.BytesIO()
+    with zipfile.ZipFile(target, "w") as z:
+        for module in pack.REQUIRED_SDK_MODULES:
+            if module != skip:
+                z.writestr(module + ".pyc", b"fixture")
+    return target.getvalue()
+
 def inventory(files):
     assets = {n.removeprefix('assets/chaquopy/'): hashlib.sha1(data).hexdigest()
               for n,data in files.items() if n.startswith('assets/chaquopy/') and not n.endswith('/build.json')}
@@ -61,6 +69,7 @@ def payload():
         files['jni/arm64-v8a/'+name] = elf_fixture()
     for name in ('bootstrap','app','stdlib-common','stdlib-arm64-v8a','requirements-common'):
         files['assets/chaquopy/'+name+'.imy'] = zip_fixture()
+    files['assets/chaquopy/app.imy'] = sdk_fixture()
     files['assets/chaquopy/cacert.pem'] = b'fixture'
     files['assets/chaquopy/bootstrap-native/arm64-v8a/java/chaquopy.so'] = elf_fixture()
     return inventory(files)
@@ -72,6 +81,14 @@ def write_payload(root, files):
 class ExportTests(unittest.TestCase):
     def test_complete_fixture_inventory(self):
         self.assertEqual(pack.validate(payload()),len(pack.REQUIRED_CLASSES))
+
+    def test_required_python_sdk_modules(self):
+        for module in pack.REQUIRED_SDK_MODULES:
+            with self.subTest(module=module):
+                files = payload()
+                files['assets/chaquopy/app.imy'] = sdk_fixture(skip=module)
+                with self.assertRaisesRegex(pack.InvalidPack, 'missing Python SDK module'):
+                    pack.validate(inventory(files))
 
     def test_host_class_rejected(self):
         with self.assertRaisesRegex(pack.InvalidPack,'host-owned'):

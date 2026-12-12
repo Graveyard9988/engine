@@ -1,0 +1,22 @@
+{
+  "name": "entinygram-inugram-sdk",
+  "type": "module",
+  "private": true,
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "typecheck": "tsc -p types/tsconfig.self.json --noEmit",
+    "build": "bun run --cwd cli build"
+  },
+  "dependencies": {
+    "@inugram/plugin-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@inugram/cli": "workspace:*",
+    "@types/node": "^24.6.1",
+    "typescript": "^5.9.3"
+  },
+  "workspaces": [
+    "cli",
+    "types"
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "edits": [
+    {
+      "path": "src/fork/ui/settings/PluginsActivity.kt",
+      "before": "    private var reorderSectionId = -1",
+      "after": "    private var reorderSectionId = -1\n    private var pythonReorderSectionId = -1"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginsActivity.kt",
+      "before": "        listView.listenReorder { id, items -> if (id == reorderSectionId) applyReorder(items) }",
+      "after": "        listView.listenReorder { id, items ->\n            when (id) {\n                reorderSectionId -> applyReorder(items)\n                pythonReorderSectionId -> desu.inugram.helpers.plugins.PythonEngineBridge.setOrder(items.mapNotNull { it.`object` as? Plugin })\n            }\n        }"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInfoActivity.kt",
+      "before": "            BUTTON_SOURCE -> showDialog(PluginTextSheet.createForSource(context, plugin.manifest.name, plugin.source))",
+      "after": "            BUTTON_SOURCE -> {\n                val bridge = desu.inugram.helpers.plugins.PythonEngineBridge\n                if (bridge.isPython(plugin)) bridge.openSource(plugin, this)\n                else showDialog(PluginTextSheet.createForSource(context, plugin.manifest.name, plugin.source))\n            }"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "        private const val GRANT_BASE = 20000\n        private const val DROPPED_GRANT_BASE = 21000",
+      "after": "        private const val GRANT_BASE = 20000\n        private const val EXTERNAL_GRANT_BASE = 23000\n        private const val DROPPED_GRANT_BASE = 21000"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "import org.telegram.ui.Cells.TextCell\nimport org.telegram.ui.Components.BottomSheetWithRecyclerListView",
+      "after": "import org.telegram.ui.Cells.NotificationsCheckCell\nimport org.telegram.ui.Cells.TextCell\nimport org.telegram.ui.Components.BottomSheetWithRecyclerListView"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "class PluginInstallSheet(\n    context: Context,",
+      "after": "data class ExternalInstallPermission(val key: String, val title: CharSequence, val info: CharSequence, val selected: Boolean = false)\n\nclass PluginInstallSheet(\n    context: Context,"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "    scanCandidate: PluginGuard.Candidate?,\n    previous: PluginManifest? = null,\n    onInstall: (enable: Boolean, approved: PluginGuard.Approved) -> Unit,\n) : BottomSheetWithRecyclerListView(",
+      "after": "    scanCandidate: PluginGuard.Candidate?,\n    previous: PluginManifest? = null,\n    externalPermissions: List<ExternalInstallPermission>? = null,\n    externalWarning: CharSequence? = null,\n    onExternalInstall: ((List<String>, Boolean, PluginGuard.Approved) -> Unit)? = null,\n    onInstall: (enable: Boolean, approved: PluginGuard.Approved) -> Unit,\n) : BottomSheetWithRecyclerListView("
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "        val previous: PluginManifest?,\n    )",
+      "after": "        val previous: PluginManifest?,\n        val externalPermissions: List<ExternalInstallPermission>?,\n        val externalWarning: CharSequence?,\n        val onExternalInstall: ((List<String>, Boolean, PluginGuard.Approved) -> Unit)?,\n    )"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "    private val content: Content? = Content(manifest, source, assets, obfuscation, fragment, previous)",
+      "after": "    private val content: Content? = Content(manifest, source, assets, obfuscation, fragment, previous, externalPermissions, externalWarning, onExternalInstall)"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "    private val grantRows = HashMap<Int, GrantRowView>()\n    private var enableNow = true",
+      "after": "    private val grantRows = HashMap<Int, GrantRowView>()\n    private val externalRows = HashMap<Int, android.view.View>()\n    private val selectedExternal = linkedSetOf<String>()\n    private var enableNow = true"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "    init {\n        ignoreTouchActionBar = false",
+      "after": "    init {\n        externalPermissions?.forEach { selectedExternal.add(it.key) }\n        ignoreTouchActionBar = false"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "        dismiss()\n        onInstall(enableNow, approved)\n    }",
+      "after": "        dismiss()\n        if (content?.externalPermissions != null) {\n            content.onExternalInstall?.invoke(selectedExternal.toList(), enableNow, approved)\n        } else {\n            onInstall(enableNow, approved)\n        }\n    }"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "        if (content.previous == null) {\n            fillPermissions(items, manifest)\n        } else {",
+      "after": "        if (content.externalPermissions != null) {\n            fillExternalPermissions(items, content.externalPermissions, content.externalWarning)\n        } else if (content.previous == null) {\n            fillPermissions(items, manifest)\n        } else {"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInstallSheet.kt",
+      "before": "    private fun fillPermissions(items: ArrayList<UItem>, manifest: PluginManifest) {",
+      "after": "    private fun fillExternalPermissions(items: ArrayList<UItem>, permissions: List<ExternalInstallPermission>, warning: CharSequence?) {\n        items.add(UItem.asHeader(LocaleController.getString(R.string.InuPluginsPermissions)))\n        if (permissions.isEmpty()) {\n            items.add(UItem.asShadow(LocaleController.getString(R.string.InuPluginsPermissionsNone)))\n            warning?.let { items.add(UItem.asShadow(it)) }\n            return\n        }\n        permissions.forEachIndexed { index, permission ->\n            val rowId = EXTERNAL_GRANT_BASE + index\n            val last = index == permissions.lastIndex\n            val token = desu.inugram.helpers.plugins.PythonEngineBridge.grantDisplayToken(permission.key)\n            if (token != null) {\n                val row = externalRows.getOrPut(rowId) {\n                    PythonGrantRow(context)\n                } as PythonGrantRow\n                row.bind(token, permission.key in selectedExternal, !last)\n                items.add(UItem.asCustom(rowId, row))\n            } else {\n                val row = externalRows.getOrPut(rowId) {\n                    NotificationsCheckCell(context)\n                } as NotificationsCheckCell\n                row.setTextAndValueAndCheck(permission.title, permission.info, permission.key in selectedExternal, 0, true, !last)\n                items.add(UItem.asCustom(rowId, row))\n            }\n        }\n        warning?.let { items.add(UItem.asShadow(it)) }\n        items.add(UItem.asShadow(null))\n    }\n\n    private fun fillPermissions(items: ArrayList<UItem>, manifest: PluginManifest) {"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginsActivity.kt",
+      "before": "        InuConfig.PLUGINS_COMPACT_LIST.toggle()\n        updateCompactItem()",
+      "after": "        InuConfig.PLUGINS_COMPACT_LIST.toggle()\n        desu.inugram.helpers.plugins.PythonEngineBridge.setCompactView(InuConfig.PLUGINS_COMPACT_LIST.value)\n        updateCompactItem()"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginsActivity.kt",
+      "before": "            adapter.reorderSectionEnd()\n        }\n\n        items.add(UItem.asShadow(null))",
+      "after": "            adapter.reorderSectionEnd()\n        }\n\n        pythonReorderSectionId = -1\n        val pythonPlugins = desu.inugram.helpers.plugins.PythonEngineBridge.mirrors()\n        if (pythonPlugins.isNotEmpty()) {\n            items.add(UItem.asShadow(null))\n            items.add(UItem.asHeader(LocaleController.getString(R.string.InuPluginsEngineExtera)))\n            pythonReorderSectionId = adapter.reorderSectionStart()\n            pythonPlugins.forEachIndexed { i, plugin ->\n                items.add(buildPythonRow(plugin, divider = classic && i != pythonPlugins.lastIndex))\n            }\n            adapter.reorderSectionEnd()\n        }\n\n        items.add(UItem.asShadow(null))"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginsActivity.kt",
+      "before": "        InuConfig.PLUGINS_DEV_MODE.value = enabled\n        val ctx = context ?: parentActivity",
+      "after": "        InuConfig.PLUGINS_DEV_MODE.value = enabled\n        desu.inugram.helpers.plugins.PythonEngineBridge.setDeveloperMode(enabled)\n        val ctx = context ?: parentActivity"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginsActivity.kt",
+      "before": "    private fun showPluginOptions(plugin: Plugin, anchor: View) {",
+      "after": "    @SuppressLint(\"ClickableViewAccessibility\")\n    private fun buildPythonRow(plugin: Plugin, divider: Boolean): UItem {\n        val compact = InuConfig.PLUGINS_COMPACT_LIST.value\n        var row = rows[plugin.id]\n        if (row == null || row.compact != compact) {\n            row = PluginRow(context, compact).also { newRow ->\n                newRow.setOnReorderTouchListener { _, event ->\n                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {\n                        val holder = listView.findContainingViewHolder(newRow) ?: return@setOnReorderTouchListener false\n                        listView.itemTouchHelper.startDrag(holder)\n                    }\n                    false\n                }\n            }\n            rows[plugin.id] = row\n        }\n        row.bind(\n            plugin,\n            onOpen = { presentFragment(PluginInfoActivity(plugin)) },\n            onUsernameClick = { username -> messagesController.openByUserName(username, this, 0) },\n            onMenu = { anchor -> showPythonOptions(plugin, anchor) },\n        ) { enabled -> PluginManager.setEnabled(plugin, enabled) }\n        row.bindSettings(if (desu.inugram.helpers.plugins.PythonEngineBridge.hasSettings(plugin)) ({ desu.inugram.helpers.plugins.PythonEngineBridge.openSettings(plugin, this) }) else null)\n        row.bindActions(onReload = { PluginManager.reload(plugin) }, onRemove = { removePlugin(plugin) })\n        row.setDivider(divider)\n        val uitem = if (compact) UItem.asCustom(row, PluginRow.HEIGHT_DP) else UItem.asCustom(row)\n        uitem.id = ITEM_BASE + (plugin.id.hashCode() and 0xffff)\n        uitem.`object` = plugin\n        return uitem\n    }\n\n    private fun showPythonOptions(plugin: Plugin, anchor: View) {\n        val bridge = desu.inugram.helpers.plugins.PythonEngineBridge\n        ItemOptions.makeOptions(this, anchor)\n            .addIf(bridge.hasSettings(plugin), R.drawable.msg_settings, LocaleController.getString(R.string.PluginsMenuOpenSettings)) { bridge.openSettings(plugin, this) }\n            .add(R.drawable.msg_permissions, LocaleController.getString(R.string.PluginPermissions)) { bridge.openPermissions(plugin, this) }\n            .add(R.drawable.msg_pin, LocaleController.getString(if (bridge.isPinned(plugin)) R.string.DialogUnpin else R.string.DialogPin)) { bridge.togglePinned(plugin) }\n            .addIf(plugin.enabled, R.drawable.msg_reset, LocaleController.getString(R.string.InuPluginsReload)) { PluginManager.reload(plugin) }\n            .add(R.drawable.msg_delete, LocaleController.getString(R.string.InuPluginsRemove), true) { removePlugin(plugin) }\n            .show()\n    }\n\n    private fun showPluginOptions(plugin: Plugin, anchor: View) {"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginsActivity.kt",
+      "before": "        val uri = data?.data ?: return\n        val ctx = context ?: parentActivity ?: return",
+      "after": "        val uri = data?.data ?: return\n        if (desu.inugram.helpers.plugins.PythonEngineBridge.handleViewIntent(parentActivity, uri)) return\n        val ctx = context ?: parentActivity ?: return"
+    },
+    {
+      "path": "src/fork/helpers/SafeModeHelper.kt",
+      "before": "    fun request() {\n        File(ApplicationLoader.applicationContext.filesDir, DIR)",
+      "after": "    fun request() {\n        desu.inugram.helpers.plugins.PythonEngineBridge.setSafeMode(true)\n        File(ApplicationLoader.applicationContext.filesDir, DIR)"
+    },
+    {
+      "path": "src/fork/InuHooks.kt",
+      "before": "        PluginManager.onAppBoot()\n        // #endif\n",
+      "after": "        PluginManager.onAppBoot()\n        // #endif\n        ApplicationLoader.applicationContext?.let { desu.inugram.helpers.plugins.PythonEngineBridge.init(it) }\n        desu.inugram.helpers.plugins.PythonEngineBridge.syncSafeMode(PluginManager.safeMode)\n        desu.inugram.helpers.plugins.PythonEngineBridge.onAppEvent(\"app_start\")\n"
+    },
+    {
+      "path": "src/fork/InuHooks.kt",
+      "before": "        desu.inugram.helpers.plugins.PluginCrashDialog.maybeShow(launchActivity)\n        // #endif\n",
+      "after": "        desu.inugram.helpers.plugins.PluginCrashDialog.maybeShow(launchActivity)\n        // #endif\n        desu.inugram.helpers.plugins.PythonEngineBridge.onAppEvent(\"app_resume\")\n"
+    },
+    {
+      "path": "src/fork/helpers/chat/ChatHelper.kt",
+      "before": "        applyMessageMenuOrder(items, options, icons)\n",
+      "after": "        desu.inugram.helpers.plugins.PythonEngineBridge.fillMessageMenu(items, options, icons, activity, selectedObject)\n        applyMessageMenuOrder(items, options, icons)\n"
+    },
+    {
+      "path": "src/fork/helpers/chat/ChatHelper.kt",
+      "before": "    ): Boolean {\n        if (activity.chatMode == ChatActivity.inu_MODE_ARCHIVE && ArchiveChatHistory.processMenuOption(activity, option, selectedObject, selectedObjectGroup)) return true\n        // #if PLUGINS\n        if (option >= PluginActions.OPTION_BASE) return dispatchPluginItem(option)\n",
+      "after": "    ): Boolean {\n        if (desu.inugram.helpers.plugins.PythonEngineBridge.handleMessageMenuOption(option, activity, selectedObject)) return true\n        if (activity.chatMode == ChatActivity.inu_MODE_ARCHIVE && ArchiveChatHistory.processMenuOption(activity, option, selectedObject, selectedObjectGroup)) return true\n        // #if PLUGINS\n        if (option >= PluginActions.OPTION_BASE) return dispatchPluginItem(option)\n"
+    },
+    {
+      "path": "src/fork/helpers/chat/ChatActionsHelper.kt",
+      "before": "    fun addItems(activity: ChatActivity, headerItem: ActionBarMenuItem) {\n",
+      "after": "    fun addItems(activity: ChatActivity, headerItem: ActionBarMenuItem) {\n        desu.inugram.helpers.plugins.PythonEngineBridge.addActionMenu(activity, headerItem)\n"
+    },
+    {
+      "path": "src/fork/helpers/chat/ChatActionsHelper.kt",
+      "before": "    fun handleClick(id: Int, activity: ChatActivity): Boolean {\n",
+      "after": "    fun handleClick(id: Int, activity: ChatActivity): Boolean {\n        if (desu.inugram.helpers.plugins.PythonEngineBridge.handleActionMenuOption(id, activity, activity.currentAccount, activity.dialogId)) return true\n"
+    },
+    {
+      "path": "src/fork/helpers/profile/ProfileHelper.kt",
+      "before": "    fun addMenuItems(fragment: BaseFragment, otherItem: ActionBarMenuItem?, currentAccount: Int, dialogId: Long, resourcesProvider: Theme.ResourcesProvider?) {\n        if (otherItem == null) return\n",
+      "after": "    fun addMenuItems(fragment: BaseFragment, otherItem: ActionBarMenuItem?, currentAccount: Int, dialogId: Long, resourcesProvider: Theme.ResourcesProvider?) {\n        if (otherItem == null) return\n        desu.inugram.helpers.plugins.PythonEngineBridge.addActionMenu(fragment, otherItem)\n"
+    },
+    {
+      "path": "src/fork/helpers/profile/ProfileHelper.kt",
+      "before": "    fun handleMenuClick(id: Int, otherItem: ActionBarMenuItem?, currentAccount: Int, dialogId: Long): Boolean {\n",
+      "after": "    fun handleMenuClick(id: Int, otherItem: ActionBarMenuItem?, currentAccount: Int, dialogId: Long): Boolean {\n        if (desu.inugram.helpers.plugins.PythonEngineBridge.handleActionMenuOption(id, LaunchActivity.getLastFragment(), currentAccount, dialogId)) return true\n"
+    },
+    {
+      "path": "src/fork/helpers/dialogs/DrawerHelper.kt",
+      "before": "        val walletAvailable = DialogsMenuConfig.Item.WALLET in stockItems\n",
+      "after": "        desu.inugram.helpers.plugins.PythonEngineBridge.addGlobalMenu(instance, io)\n        val walletAvailable = DialogsMenuConfig.Item.WALLET in stockItems\n"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginsActivity.kt",
+      "before": "    fun setOnReorderTouchListener(listener: OnTouchListener) {\n        handle.setOnTouchListener(listener)\n    }\n",
+      "after": "    fun setOnReorderTouchListener(listener: OnTouchListener) {\n        handle.setOnTouchListener(listener)\n    }\n\n    fun hideHandle() {\n        handle.visibility = INVISIBLE\n    }\n"
+    },
+    {
+      "path": "src/fork/helpers/plugins/PluginManager.kt",
+      "before": "    fun setEnabled(plugin: Plugin, enabled: Boolean) {\n        plugin.enabled = enabled\n",
+      "after": "    fun setEnabled(plugin: Plugin, enabled: Boolean) {\n        if (desu.inugram.helpers.plugins.PythonEngineBridge.isPython(plugin)) return desu.inugram.helpers.plugins.PythonEngineBridge.setEnabled(plugin, enabled)\n        plugin.enabled = enabled\n"
+    },
+    {
+      "path": "src/fork/helpers/plugins/PluginManager.kt",
+      "before": "    fun reload(plugin: Plugin) {\n        stop(plugin)\n",
+      "after": "    fun reload(plugin: Plugin) {\n        if (desu.inugram.helpers.plugins.PythonEngineBridge.isPython(plugin)) return desu.inugram.helpers.plugins.PythonEngineBridge.reload(plugin)\n        stop(plugin)\n"
+    },
+    {
+      "path": "src/fork/helpers/plugins/PluginManager.kt",
+      "before": "    fun remove(plugin: Plugin) {\n        plugin.enabled = false\n",
+      "after": "    fun remove(plugin: Plugin) {\n        if (desu.inugram.helpers.plugins.PythonEngineBridge.isPython(plugin)) return desu.inugram.helpers.plugins.PythonEngineBridge.remove(plugin)\n        plugin.enabled = false\n"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInfoActivity.kt",
+      "before": "        if (plugin.settingsPageId != null) {\n            items.add(UItem.asButton(BUTTON_SETTINGS,",
+      "after": "        if (plugin.settingsPageId != null || desu.inugram.helpers.plugins.PythonEngineBridge.hasSettings(plugin)) {\n            items.add(UItem.asButton(BUTTON_SETTINGS,"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInfoActivity.kt",
+      "before": "        items.add(UItem.asButton(BUTTON_SOURCE, R.drawable.entiny_code, LocaleController.getString(R.string.InuPluginsViewSource)))\n        items.add(UItem.asButton(BUTTON_SHARE, R.drawable.msg_share, LocaleController.getString(R.string.ShareFile)))\n",
+      "after": "        if (plugin.source.isNotEmpty() || desu.inugram.helpers.plugins.PythonEngineBridge.isPython(plugin)) {\n            items.add(UItem.asButton(BUTTON_SOURCE, R.drawable.entiny_code, LocaleController.getString(R.string.InuPluginsViewSource)))\n        }\n        if (plugin.source.isNotEmpty()) {\n            items.add(UItem.asButton(BUTTON_SHARE, R.drawable.msg_share, LocaleController.getString(R.string.ShareFile)))\n        }\n"
+    },
+    {
+      "path": "src/fork/ui/settings/PluginInfoActivity.kt",
+      "before": "BUTTON_SETTINGS -> PluginUi.openRegisteredSettings(plugin)",
+      "after": "BUTTON_SETTINGS -> {\n                val bridge = desu.inugram.helpers.plugins.PythonEngineBridge\n                if (bridge.isPython(plugin)) bridge.openSettings(plugin, this)\n                else PluginUi.openRegisteredSettings(plugin)\n            }"
+    }
+  ]
+}

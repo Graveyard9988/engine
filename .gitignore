@@ -11,3 +11,5 @@ __pycache__/
 /out/
 /build/
 /.env*
+node_modules/
+*.tsbuildinfo

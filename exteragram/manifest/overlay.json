@@ -1,0 +1,156 @@
+{
+  "files": [
+    {
+      "source": "overlay/src/fork-app/ui/settings/PythonEngineSettingsActivity.kt",
+      "target": "src/fork-app/ui/settings/PythonEngineSettingsActivity.kt"
+    },
+    {
+      "source": "overlay/src/fork-app/helpers/plugins/PythonPluginTitles.kt",
+      "target": "src/fork-app/helpers/plugins/PythonPluginTitles.kt",
+      "previous_sha256": [
+        "8617c9505fe326cfee7faf3a24f41069148c486927827041da6aa6be44de153d"
+      ]
+    },
+    {
+      "source": "overlay/engine/engine.gradle",
+      "target": "engine/exteragram/engine/engine.gradle"
+    },
+    {
+      "source": "overlay/engine/proguard-rules.pro",
+      "target": "engine/exteragram/engine/proguard-rules.pro",
+      "previous_sha256": [
+        "e66d54e65dbb578a9ab03ffdabc923ccc8d388603da137531b0c0bf0eda12e07",
+        "09bf48ae9f921eccfdd13f221ccf9c0796775ef8ce7da095906055fae33b6dc3",
+        "ff407c0d8a93ee9fd2f87d65bc092e13013831dc9f88d59dc3bba9dd0fb23a58"
+      ]
+    },
+    {
+      "source": "overlay/engine/build_runtime.py",
+      "target": "engine/exteragram/engine/build_runtime.py"
+    },
+    {
+      "source": "overlay/src/fork-app/ui/settings/PythonPluginPermissionsActivity.kt",
+      "target": "src/fork-app/ui/settings/PythonPluginPermissionsActivity.kt"
+    },
+    {
+      "source": "overlay/src/fork-app/ui/settings/PythonPluginSettingsActivity.kt",
+      "target": "src/fork-app/ui/settings/PythonPluginSettingsActivity.kt"
+    },
+    {
+      "source": "overlay/src/fork-app/helpers/plugins/PythonMenuBridge.kt",
+      "target": "src/fork-app/helpers/plugins/PythonMenuBridge.kt"
+    },
+    {
+      "source": "overlay/src/fork-app/helpers/plugins/PythonPluginUi.kt",
+      "target": "src/fork-app/helpers/plugins/PythonPluginUi.kt",
+      "previous_sha256": [
+        "0da6b11bf150ef6a12815ee512cf60021ea2da5e1f8b8171e7a36f3070df022a"
+      ]
+    },
+    {
+      "source": "overlay/src/fork/helpers/plugins/PythonEngineBridge.kt",
+      "target": "src/fork/helpers/plugins/PythonEngineBridge.kt",
+      "previous_sha256": [
+        "3dc6833c66c0a888c51ac52ab6d6b4160d839ef423b5c26a72ce3815a782cf13",
+        "f69afa8f1900aac0eac9b83f628daad6622e0715e45607b975f5db16e9d3c5d7"
+      ]
+    },
+    {
+      "source": "overlay/engine/java/app/exteraless/plugins/ui/PluginSettingsActivity.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/ui/PluginSettingsActivity.java",
+      "previous_sha256": [
+        "654727f6ca6261549f1be56c46fe028cd3bbbbbed8fc0cb81913a91a1e77db83"
+      ]
+    },
+    {
+      "source": "overlay/res/drawable/inu_engine_inugram.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/inu_engine_inugram.xml"
+    },
+    {
+      "source": "overlay/res/drawable/inu_engine_extera.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/inu_engine_extera.xml"
+    },
+    {
+      "source": "overlay/src/fork/ui/settings/PythonGrantRow.kt",
+      "target": "src/fork/ui/settings/PythonGrantRow.kt"
+    },
+    {
+      "source": "overlay/engine/java/de/robv/android/xposed/XposedBridge.java",
+      "target": "engine/exteragram/engine/java/de/robv/android/xposed/XposedBridge.java"
+    },
+    {
+      "source": "overlay/engine/java/de/robv/android/xposed/XC_MethodHook.java",
+      "target": "engine/exteragram/engine/java/de/robv/android/xposed/XC_MethodHook.java"
+    },
+    {
+      "source": "overlay/engine/java/de/robv/android/xposed/XC_MethodReplacement.java",
+      "target": "engine/exteragram/engine/java/de/robv/android/xposed/XC_MethodReplacement.java"
+    },
+    {
+      "source": "overlay/engine/java/de/robv/android/xposed/callbacks/XCallback.java",
+      "target": "engine/exteragram/engine/java/de/robv/android/xposed/callbacks/XCallback.java"
+    },
+    {
+      "source": "overlay/engine/java/de/robv/android/xposed/callbacks/IXUnhook.java",
+      "target": "engine/exteragram/engine/java/de/robv/android/xposed/callbacks/IXUnhook.java"
+    },
+    {
+      "source": "overlay/engine/java/app/exteraless/plugins/ui/PluginsActivity.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/ui/PluginsActivity.java"
+    },
+    {
+      "source": "overlay/engine/java/com/exteragram/messenger/utils/chats/ChatUtils.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/utils/chats/ChatUtils.java"
+    },
+    {
+      "source": "overlay/engine/java/com/exteragram/messenger/ExteraConfig.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/ExteraConfig.java"
+    },
+    {
+      "source": "overlay/engine/java/com/exteragram/messenger/utils/AppUtils.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/utils/AppUtils.java"
+    }
+  ],
+  "resources": [
+    {
+      "source": "overlay/strings/values.xml",
+      "target": "src/res/values/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-ar.xml",
+      "target": "src/res/values-ar/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-es.xml",
+      "target": "src/res/values-es/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-fa.xml",
+      "target": "src/res/values-fa/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-it.xml",
+      "target": "src/res/values-it/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-ja.xml",
+      "target": "src/res/values-ja/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-ru.xml",
+      "target": "src/res/values-ru/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-tr.xml",
+      "target": "src/res/values-tr/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-uk.xml",
+      "target": "src/res/values-uk/strings_inu.xml"
+    },
+    {
+      "source": "overlay/strings/values-zh-rCN.xml",
+      "target": "src/res/values-zh-rCN/strings_inu.xml"
+    }
+  ]
+}

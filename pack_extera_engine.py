@@ -141,6 +141,8 @@ def collect(root):
     require(result, "empty input")
     return result
 
+REQUIRED_SDK_MODULES = ("_sdk_version", "base_plugin", "plugin_settings", "extera_utils/plugin_loader", "elyxcore/_plugin_engine")
+
 def validate(files):
     require("dex/classes.dex" in files, "missing dex/classes.dex")
     dexes = sorted((n for n in files if n.startswith("dex/")),
@@ -173,6 +175,10 @@ def validate(files):
                                 f"non-Android binary: {clean}")
                         if entry.filename.endswith(".so"):
                             check_elf(inner.read(entry), name + "!/" + entry.filename)
+                    if name == "assets/chaquopy/app.imy":
+                        for module in REQUIRED_SDK_MODULES:
+                            require(any(module + suffix in seen and inner.getinfo(module + suffix).file_size > 0
+                                        for suffix in (".pyc", ".py")), f"missing Python SDK module: {module}")
             except (zipfile.BadZipFile, RuntimeError) as exc:
                 raise InvalidPack(f"invalid Chaquopy archive: {name}") from exc
         if name.endswith(".so"):

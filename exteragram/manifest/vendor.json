@@ -1,0 +1,612 @@
+{
+  "vendor": [
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/debug/PluginToggleTrace.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/debug/PluginToggleTrace.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/ClassAliases.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/ClassAliases.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/files/FilesControllerJava.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/files/FilesControllerJava.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/HookResult.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/HookResult.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/HookTargetCache.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/HookTargetCache.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/intents/IntentsDispatcher.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/intents/IntentsDispatcher.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/JsonUtils.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/JsonUtils.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/MenuItemRecord.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/MenuItemRecord.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/CustomSetting.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/CustomSetting.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/DividerSetting.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/DividerSetting.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/EditTextSetting.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/EditTextSetting.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/HeaderSetting.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/HeaderSetting.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/InputSetting.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/InputSetting.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/PluginItemFactory.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/PluginItemFactory.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/SelectorSetting.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/SelectorSetting.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/SettingItem.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/SettingItem.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/SwitchSetting.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/SwitchSetting.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/models/TextSetting.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/models/TextSetting.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/Plugin.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/Plugin.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginAuditJournal.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginAuditJournal.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginCapabilityScan.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginCapabilityScan.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginDenialNotice.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginDenialNotice.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginGrantStore.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginGrantStore.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginLog.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginLog.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginMediaServices.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginMediaServices.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginPermissions.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginPermissions.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginRuntime.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginRuntime.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginsBackup.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsBackup.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginsConstants.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsConstants.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginsController.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginServices.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginServices.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginSinkGate.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginSinkGate.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginsWatchdog.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsWatchdog.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginTrustLevel.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginTrustLevel.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PythonBridge.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PythonBridge.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PythonPluginsEngine.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PythonPluginsEngine.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PythonThreadState.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PythonThreadState.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/SignedGrantPreferences.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/SignedGrantPreferences.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/utils/ClassProxyFactory.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/utils/ClassProxyFactory.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/xposed/HookFilter.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/HookFilter.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/xposed/HookGate.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/HookGate.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/xposed/HookNumbers.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/HookNumbers.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/xposed/HookStats.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/HookStats.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/xposed/PyMethodHook.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/PyMethodHook.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/xposed/PyMethodReplacement.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/PyMethodReplacement.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/xposed/XposedHooks.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/XposedHooks.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/com/exteragram/messenger/plugins/Plugin.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/Plugin.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/com/exteragram/messenger/plugins/PluginsConstants.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/PluginsConstants.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/com/exteragram/messenger/plugins/PluginsController.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/PluginsController.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/com/exteragram/messenger/plugins/PythonPluginsEngine.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/PythonPluginsEngine.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/com/exteragram/messenger/plugins/ui/components/InstallPluginBottomSheet.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/ui/components/InstallPluginBottomSheet.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/org/telegram/ui/Wallet/WalletPluginFreeze.java",
+      "target": "engine/exteragram/engine/java/org/telegram/ui/Wallet/WalletPluginFreeze.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/tw/nekomimi/nekogram/helpers/AppRestartHelper.java",
+      "target": "engine/exteragram/engine/java/tw/nekomimi/nekogram/helpers/AppRestartHelper.java"
+    },
+    {
+      "source": "LICENSE",
+      "target": "engine/exteragram/engine/LICENSE"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/com/exteragram/messenger/plugins/ui/PluginSettingsActivity.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/ui/PluginSettingsActivity.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/ui/components/templates/UniversalFragment.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/ui/components/templates/UniversalFragment.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/components/ActionRow.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/components/ActionRow.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/ai_chat_remix.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/ai_chat_remix.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/boosts.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/boosts.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/input_keyboard_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/input_keyboard_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/menu_feature_reactions_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/menu_feature_reactions_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/menu_intro_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/menu_intro_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/menu_tag_filter_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/menu_tag_filter_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_channel_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_channel_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_download_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_download_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_emoji_objects_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_emoji_objects_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_fave_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_fave_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_groups_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_groups_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_instant_link_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_instant_link_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_link2_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_link2_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_media_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_media_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_msgbubble3_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_msgbubble3_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_photo_rotate_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_photo_rotate_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_plugins_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_plugins_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_reactions_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_reactions_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_stats_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_stats_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_to_beginning_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_to_beginning_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/msg_translate_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/msg_translate_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable/tabs_chats_solar.xml",
+      "target": "worktree/TMessagesProj/src/main/res/drawable/tabs_chats_solar.xml"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable-hdpi/msg_plugins.png",
+      "target": "worktree/TMessagesProj/src/main/res/drawable-hdpi/msg_plugins.png"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable-mdpi/msg_plugins.png",
+      "target": "worktree/TMessagesProj/src/main/res/drawable-mdpi/msg_plugins.png"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable-xhdpi/msg_plugins.png",
+      "target": "worktree/TMessagesProj/src/main/res/drawable-xhdpi/msg_plugins.png"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable-xxhdpi/msg_plugins.png",
+      "target": "worktree/TMessagesProj/src/main/res/drawable-xxhdpi/msg_plugins.png"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable-hdpi/extera_outline.png",
+      "target": "worktree/TMessagesProj/src/main/res/drawable-hdpi/extera_outline.png"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable-mdpi/extera_outline.png",
+      "target": "worktree/TMessagesProj/src/main/res/drawable-mdpi/extera_outline.png"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable-xhdpi/extera_outline.png",
+      "target": "worktree/TMessagesProj/src/main/res/drawable-xhdpi/extera_outline.png"
+    },
+    {
+      "source": "TMessagesProj/src/main/res/drawable-xxhdpi/extera_outline.png",
+      "target": "worktree/TMessagesProj/src/main/res/drawable-xxhdpi/extera_outline.png"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginSortMode.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginSortMode.java"
+    },
+    {
+      "source": "TMessagesProj/src/main/java/app/exteraless/plugins/PluginViewProxies.java",
+      "target": "engine/exteragram/engine/java/app/exteraless/plugins/PluginViewProxies.java"
+    }
+  ],
+  "runtime_vendor": [
+    {
+      "source": "product/runtime/CMakeLists.txt",
+      "target": "engine/exteragram/engine/chaquopy/product/runtime/CMakeLists.txt"
+    },
+    {
+      "source": "product/runtime/src/main/c",
+      "target": "engine/exteragram/engine/chaquopy/product/runtime/src/main/c"
+    },
+    {
+      "source": "product/runtime/src/main/python",
+      "target": "engine/exteragram/engine/chaquopy/product/runtime/src/main/python"
+    },
+    {
+      "source": "LICENSE.txt",
+      "target": "engine/exteragram/engine/chaquopy/LICENSE.txt"
+    }
+  ],
+  "vendor_edits": [
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/debug/PluginToggleTrace.java",
+      "before": "        mark(\"tap\");\n    }\n\n    public static PluginToggleTrace start(String pluginId, boolean enabling) {\n        if (!BuildConfig.DEBUG_TOOLS) {\n            return OFF;\n        }\n        final PluginToggleTrace trace = new PluginToggleTrace(pluginId, enabling);\n        watcher().postDelayed(() -> {\n",
+      "after": "        mark(\"tap\");\n    }\n\n    public static PluginToggleTrace start(String pluginId, boolean enabling) {\n        if (!org.telegram.messenger.BuildVars.DEBUG_VERSION) {\n            return OFF;\n        }\n        final PluginToggleTrace trace = new PluginToggleTrace(pluginId, enabling);\n        watcher().postDelayed(() -> {\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/debug/PluginToggleTrace.java",
+      "before": "        watcher().post(PluginToggleTrace::save);\n    }\n\n    public static File getLog() {\n        if (!BuildConfig.DEBUG_TOOLS) {\n            return null;\n        }\n        final File file = new File(AndroidUtilities.getLogsDir(), FILE_NAME);\n        return file.exists() ? file : null;\n",
+      "after": "        watcher().post(PluginToggleTrace::save);\n    }\n\n    public static File getLog() {\n        if (!org.telegram.messenger.BuildVars.DEBUG_VERSION) {\n            return null;\n        }\n        final File file = new File(AndroidUtilities.getLogsDir(), FILE_NAME);\n        return file.exists() ? file : null;\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginDenialNotice.java",
+      "before": "import java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.ConcurrentLinkedQueue;\n\nimport app.exteraless.plugins.ui.PluginPermissionsActivity;\nimport app.exteraless.plugins.ui.PluginsActivity;\n\n/**\n * Сообщить пользователю, что плагину чего-то не хватило.\n *\n",
+      "after": "import java.util.Set;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.ConcurrentLinkedQueue;\n\nimport desu.inugram.helpers.plugins.PythonPluginTitles;\n\n/**\n * Сообщить пользователю, что плагину чего-то не хватило.\n *\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginDenialNotice.java",
+      "before": "                .createSimpleBulletin(R.raw.info,\n                        LocaleController.getString(single != null ? R.string.PluginUnconsentedTitle : R.string.PluginsUnconsentedTitle),\n                        list,\n                        LocaleController.getString(R.string.PluginsUnconsentedAction),\n                        () -> fragment.presentFragment(single != null\n                                ? new PluginPermissionsActivity(single)\n                                : new PluginsActivity()))\n                .setDuration(Bulletin.DURATION_PROLONG)\n                .show();\n    }\n\n",
+      "after": "                .createSimpleBulletin(R.raw.info,\n                        LocaleController.getString(single != null ? R.string.PluginUnconsentedTitle : R.string.PluginsUnconsentedTitle),\n                        list,\n                        LocaleController.getString(R.string.PluginsUnconsentedAction),\n                        () -> {\n                            if (single == null) fragment.presentFragment(desu.inugram.helpers.plugins.PythonPluginUi.createActivity());\n                            else desu.inugram.helpers.plugins.PythonPluginUi.openPermissions(fragment, single);\n                        })\n                .setDuration(Bulletin.DURATION_PROLONG)\n                .show();\n    }\n\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginDenialNotice.java",
+      "before": "        }\n        Plugin plugin = PluginsController.getInstance().getPlugin(pluginId);\n        String name = plugin != null ? plugin.getDisplayName() : pluginId;\n        CharSequence text = LocaleController.formatString(R.string.PluginDeniedNotice,\n                name, PluginPermissionsActivity.titleOf(permission));\n        final boolean grantable = PluginPermissions.isKnown(permission);\n        BulletinFactory.of(fragment)\n                .createSimpleBulletin(R.raw.error, text,\n                        LocaleController.getString(grantable ? R.string.PluginDeniedGrant : R.string.PluginDeniedOpen),\n                        () -> {\n                            if (grantable) {\n                                grant(fragment, pluginId, name, permission);\n                            } else {\n                                fragment.presentFragment(new PluginPermissionsActivity(pluginId));\n                            }\n                        })\n                .show();\n        return true;\n    }\n\n    private static void grant(BaseFragment fragment, String pluginId, String name, String permission) {\n",
+      "after": "        }\n        Plugin plugin = PluginsController.getInstance().getPlugin(pluginId);\n        String name = plugin != null ? plugin.getDisplayName() : pluginId;\n        CharSequence text = LocaleController.formatString(R.string.PluginDeniedNotice,\n                name, PythonPluginTitles.titleOf(permission));\n        final boolean grantable = PluginPermissions.isKnown(permission);\n        if (grantable) {\n            BulletinFactory.of(fragment)\n                    .createSimpleBulletin(R.raw.error, text,\n                            LocaleController.getString(R.string.PluginDeniedGrant),\n                            () -> grant(fragment, pluginId, name, permission))\n                    .show();\n        } else {\n            BulletinFactory.of(fragment)\n                    .createSimpleBulletin(R.raw.error, text,\n                            LocaleController.getString(R.string.PluginDeniedOpen),\n                            () -> desu.inugram.helpers.plugins.PythonPluginUi.openPermissions(fragment, pluginId))\n                    .show();\n        }\n        return true;\n    }\n\n    private static void grant(BaseFragment fragment, String pluginId, String name, String permission) {\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginDenialNotice.java",
+      "before": "            applyGrant(fragment, pluginId, name, permission, level);\n            return;\n        }\n        new AlertDialog.Builder(fragment.getParentActivity(), fragment.getResourceProvider())\n                .setTitle(PluginPermissionsActivity.titleOf(permission))\n                .setMessage(LocaleController.formatString(R.string.PluginGrantTrustedConfirm, name))\n                .setPositiveButton(LocaleController.getString(R.string.PluginDeniedGrant),\n                        (d, w) -> applyGrant(fragment, pluginId, name, permission, level))\n                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)\n",
+      "after": "            applyGrant(fragment, pluginId, name, permission, level);\n            return;\n        }\n        new AlertDialog.Builder(fragment.getParentActivity(), fragment.getResourceProvider())\n                .setTitle(PythonPluginTitles.titleOf(permission))\n                .setMessage(LocaleController.formatString(R.string.PluginGrantTrustedConfirm, name))\n                .setPositiveButton(LocaleController.getString(R.string.PluginDeniedGrant),\n                        (d, w) -> applyGrant(fragment, pluginId, name, permission, level))\n                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "import java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Locale;\n\nimport app.exteraless.plugins.ui.PluginInstallBottomSheet;\nimport app.exteraless.plugins.ui.PluginPermissionsActivity;\nimport java.util.Map;\n\n/**\n * Установка плагина из файла, открытого снаружи: тап по .plugin в чате, файловый\n",
+      "after": "import java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Locale;\n\nimport desu.inugram.helpers.plugins.PythonPluginTitles;\nimport java.util.Map;\n\n/**\n * Установка плагина из файла, открытого снаружи: тап по .plugin в чате, файловый\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "                                                 .InstallPluginBottomSheet.PluginInstallParams params,\n                                         Plugin plugin,\n                                         Map<String, List<String>> offered,\n                                         Map<String, List<String>> capabilities) {\n        new PluginInstallBottomSheet(activity, file, params, plugin, offered,\n                (granted, enableAfterInstall) -> {\n                    grantOnConsent(plugin, granted);\n                    if (plugin != null && plugin.id != null) {\n                        // Разбор нужен и потом — на экране разрешений, где\n                        // спрашивают «почему приложение решило, что плагину\n                        // нужна сеть». Перечитывать файл ради этого нельзя.\n                        PluginCapabilityScan.store(plugin.id, capabilities);\n                    }\n                    install(activity, file, plugin != null ? plugin.id : null, enableAfterInstall);\n                }).show();\n    }\n\n    /**\n     * Зафиксировать выбор пользователя: отмеченные разрешения и уровень под них.\n",
+      "after": "                                                 .InstallPluginBottomSheet.PluginInstallParams params,\n                                         Plugin plugin,\n                                         Map<String, List<String>> offered,\n                                         Map<String, List<String>> capabilities) {\n        desu.inugram.helpers.plugins.PythonPluginUi.showInuInstallConsent(activity, file.getAbsolutePath(), plugin,\n                new ArrayList<>(offered.keySet()), result -> {\n                    grantOnConsent(plugin, result.getGranted());\n                    if (plugin != null && plugin.id != null) {\n                        PluginCapabilityScan.store(plugin.id, capabilities);\n                    }\n                    install(activity, file, plugin != null ? plugin.id : null, result.getEnableAfterInstall(), result.getApproved());\n                });\n    }\n\n    /**\n     * Зафиксировать выбор пользователя: отмеченные разрешения и уровень под них.\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "        if (permission == null) {\n            return LocaleController.getString(R.string.PluginsInstallDeniedGeneric);\n        }\n        return LocaleController.formatString(R.string.PluginsInstallDenied,\n                PluginPermissionsActivity.titleOf(permission));\n    }\n\n    /**\n     * Итог установки — плашкой, а не диалогом: лист уже закрылся, и ещё одно\n",
+      "after": "        if (permission == null) {\n            return LocaleController.getString(R.string.PluginsInstallDeniedGeneric);\n        }\n        return LocaleController.formatString(R.string.PluginsInstallDenied,\n                PythonPluginTitles.titleOf(permission));\n    }\n\n    /**\n     * Итог установки — плашкой, а не диалогом: лист уже закрылся, и ещё одно\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginLog.java",
+      "before": "            return null;\n        }\n        File out = new File(target, \"plugins-\" + fileTime.format(new Date()) + \".log\");\n        try (OutputStream stream = new FileOutputStream(out)) {\n            String header = \"exteraless \" + BuildConfig.BUILD_VERSION_STRING\n                    + (BuildConfig.BUILD_COMMIT_ID.isEmpty() ? \"\" : \" (\" + BuildConfig.BUILD_COMMIT_ID + \")\")\n                    + \", Android \" + android.os.Build.VERSION.RELEASE\n                    + \", \" + android.os.Build.MANUFACTURER + \" \" + android.os.Build.MODEL + \"\\n\\n\";\n            stream.write(header.getBytes(StandardCharsets.UTF_8));\n            byte[] buffer = new byte[64 * 1024];\n",
+      "after": "            return null;\n        }\n        File out = new File(target, \"plugins-\" + fileTime.format(new Date()) + \".log\");\n        try (OutputStream stream = new FileOutputStream(out)) {\n            String header = \"entinyGram \" + BuildConfig.BUILD_VERSION_STRING\n                    + \", Android \" + android.os.Build.VERSION.RELEASE\n                    + \", \" + android.os.Build.MANUFACTURER + \" \" + android.os.Build.MODEL + \"\\n\\n\";\n            stream.write(header.getBytes(StandardCharsets.UTF_8));\n            byte[] buffer = new byte[64 * 1024];\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "            PluginsController controller = getInstance();\n            if (!controller.isEngineEnabled()) {\n                org.telegram.ui.Components.BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error,\n                        AndroidUtilities.replaceTags(LocaleController.formatString(R.string.OEPluginLinkEngineDisabled, pluginId)),\n                        LocaleController.getString(R.string.Enable), () -> fragment.presentFragment(new app.exteraless.plugins.ui.PluginsActivity())).show();\n                return;\n            }\n            Plugin plugin = controller.getPlugin(pluginId);\n            if (plugin == null) {\n",
+      "after": "            PluginsController controller = getInstance();\n            if (!controller.isEngineEnabled()) {\n                org.telegram.ui.Components.BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error,\n                        AndroidUtilities.replaceTags(LocaleController.formatString(R.string.OEPluginLinkEngineDisabled, pluginId)),\n                        LocaleController.getString(R.string.Enable), () -> fragment.presentFragment(desu.inugram.helpers.plugins.PythonPluginUi.createActivity())).show();\n                return;\n            }\n            Plugin plugin = controller.getPlugin(pluginId);\n            if (plugin == null) {\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PythonBridge.java",
+      "before": "package app.exteraless.plugins;\n\nimport com.exteragram.messenger.utils.AppUtils;\n\nimport org.telegram.messenger.FileLog;\n\n/**\n",
+      "after": "package app.exteraless.plugins;\n\nimport org.telegram.messenger.FileLog;\n\n/**\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PythonBridge.java",
+      "before": "\n    public static void log(String pluginId, String message) {\n        FileLog.d(\"[plugin:\" + pluginId + \"] \" + message);\n        PluginLog.append(pluginId, \"I\", message);\n        AppUtils.logPlugin(message);\n    }\n\n    public static void logStream(String pluginId, String level, String message) {\n        PluginLog.append(pluginId, level, message);\n",
+      "after": "\n    public static void log(String pluginId, String message) {\n        FileLog.d(\"[plugin:\" + pluginId + \"] \" + message);\n        PluginLog.append(pluginId, \"I\", message);\n    }\n\n    public static void logStream(String pluginId, String level, String message) {\n        PluginLog.append(pluginId, level, message);\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/PyMethodHook.java",
+      "before": " */\npublic class PyMethodHook extends XC_MethodHook {\n\n    private final String pluginId;\n    private final ThreadLocal<java.util.IdentityHashMap<MethodHookParam, ActionBar.UnreadImageView>> badgeDraws = new ThreadLocal<>();\n    private final PyObject handler;\n    private final PyObject beforeCall;\n    private final PyObject afterCall;\n    private final HookStats beforeStats;\n",
+      "after": " */\npublic class PyMethodHook extends XC_MethodHook {\n\n    private final String pluginId;\n    private final PyObject handler;\n    private final PyObject beforeCall;\n    private final PyObject afterCall;\n    private final HookStats beforeStats;\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/PyMethodHook.java",
+      "before": "    }\n\n    @Override\n    protected void beforeHookedMethod(MethodHookParam param) {\n        if (afterCall != null && param.thisObject instanceof ActionBar.UnreadImageView\n                && param.method != null && \"onDraw\".equals(param.method.getName())\n                && HookFilter.evaluateAll(afterFilters, param, false)\n                && ownsUnreadBadge(param.thisObject)) {\n            ActionBar.UnreadImageView view = (ActionBar.UnreadImageView) param.thisObject;\n            java.util.IdentityHashMap<MethodHookParam, ActionBar.UnreadImageView> draws = badgeDraws.get();\n            if (draws == null) {\n                draws = new java.util.IdentityHashMap<>();\n                badgeDraws.set(draws);\n            }\n            draws.put(param, view);\n            view.beginPluginUnreadBadge();\n        }\n        if (beforeCall != null && HookFilter.evaluateAll(beforeFilters, param, false)) {\n            XposedHooks.callPython(pluginId, beforeCall, param, beforeStats);\n            HookNumbers.coerce(param);\n        }\n    }\n\n    @Override\n    protected void afterHookedMethod(MethodHookParam param) {\n        try {\n            if (afterCall != null && HookFilter.evaluateAll(afterFilters, param, true)) {\n                XposedHooks.callPython(pluginId, afterCall, param, afterStats);\n                HookNumbers.coerce(param);\n            }\n        } finally {\n            java.util.IdentityHashMap<MethodHookParam, ActionBar.UnreadImageView> draws = badgeDraws.get();\n            if (draws != null) {\n                ActionBar.UnreadImageView view = draws.remove(param);\n                if (view != null) {\n                    view.endPluginUnreadBadge();\n                }\n                if (draws.isEmpty()) {\n                    badgeDraws.remove();\n                }\n            }\n        }\n    }\n\n    void addTarget(java.lang.reflect.Member member) {\n",
+      "after": "    }\n\n    @Override\n    protected void beforeHookedMethod(MethodHookParam param) {\n        if (beforeCall != null && HookFilter.evaluateAll(beforeFilters, param, false)) {\n            XposedHooks.callPython(pluginId, beforeCall, param, beforeStats);\n            HookNumbers.coerce(param);\n        }\n    }\n\n    @Override\n    protected void afterHookedMethod(MethodHookParam param) {\n        if (afterCall != null && HookFilter.evaluateAll(afterFilters, param, true)) {\n            XposedHooks.callPython(pluginId, afterCall, param, afterStats);\n            HookNumbers.coerce(param);\n        }\n    }\n\n    void addTarget(java.lang.reflect.Member member) {\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/PyMethodHook.java",
+      "before": "        if (afterStats != null) {\n            afterStats.addTarget(member);\n        }\n    }\n\n    private PyObject badgePlugin;\n    private boolean badgePluginResolved;\n\n    private boolean ownsUnreadBadge(Object view) {\n        try {\n            if (!badgePluginResolved) {\n                badgePlugin = handler.get(\"plugin\");\n                badgePluginResolved = true;\n            }\n            PyObject plugin = badgePlugin;\n            if (plugin == null) {\n                return false;\n            }\n            PyObject target = plugin.get(\"current_back_button\");\n            PyObject count = plugin.get(\"unread_count\");\n            return target != null && target.toJava(Object.class) == view\n                    && count != null && count.toInt() > 0;\n        } catch (RuntimeException ignored) {\n            return false;\n        }\n    }\n}\n",
+      "after": "        if (afterStats != null) {\n            afterStats.addTarget(member);\n        }\n    }\n}\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/PythonPluginsEngine.java",
+      "before": "            return;\n        }\n        android.app.Activity activity = fragment == null ? null : fragment.getParentActivity();\n        if (activity == null) {\n            activity = org.telegram.ui.LaunchActivity.instance;\n        }\n        if (activity == null) {\n            activity = org.telegram.messenger.AndroidUtilities.findActivity(\n                    org.telegram.messenger.ApplicationLoader.applicationContext);\n",
+      "after": "            return;\n        }\n        android.app.Activity activity = fragment == null ? null : fragment.getParentActivity();\n        if (activity == null) {\n            activity = (android.app.Activity) org.telegram.ui.LaunchActivity.instance;\n        }\n        if (activity == null) {\n            activity = org.telegram.messenger.AndroidUtilities.findActivity(\n                    org.telegram.messenger.ApplicationLoader.applicationContext);\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/PythonPluginsEngine.java",
+      "before": "        openPluginSettings(plugin, fragment, null);\n    }\n\n    public void openPluginSettings(Plugin plugin, BaseFragment fragment, String targetSetting) {\n        if (plugin == null || fragment == null) {\n            return;\n        }\n        fragment.presentFragment(app.exteraless.plugins.ui.PluginSettingsActivity\n                .newInstance(plugin.getId(), targetSetting));\n    }\n}\n",
+      "after": "        openPluginSettings(plugin, fragment, null);\n    }\n\n    public void openPluginSettings(Plugin plugin, BaseFragment fragment, String targetSetting) {\n        desu.inugram.helpers.plugins.PythonPluginUi.openPluginSettings(plugin, fragment, targetSetting);\n    }\n}\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "return preferences != null && preferences.getBoolean(PluginsConstants.KEY_ENGINE_ENABLED, false);",
+      "after": "return desu.inugram.InuConfig.PYTHON_PLUGINS.getValue() && preferences != null && preferences.getBoolean(PluginsConstants.KEY_ENGINE_ENABLED, false);"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "        if (enabled && initialized) {\n            PythonPluginsEngine.getInstance().ensureStarted(appContext, ok -> {\n                if (ok) {\n                    rescanAndLoadEnabled();\n                }\n            });",
+      "after": "        if (enabled && initialized) {\n            PythonPluginsEngine.getInstance().ensureStarted(appContext, ok -> {\n                if (ok && isEngineEnabled()) {\n                    watchdog.start();\n                    rescanAndLoadEnabled();\n                    executeOnAppEvent(PluginsConstants.EVENT_APP_START);\n                    notifyPluginsChanged();\n                }\n            });"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "                                controller.setEngineEnabled(true);",
+      "after": "                                desu.inugram.InuConfig.PYTHON_PLUGINS.setValue(true);\n                                controller.setEngineEnabled(true);"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "FileLoader.getInstance(UserConfig.selectedAccount)",
+      "after": "FileLoader.getInstance(message.currentAccount)"
+    },
+    {
+      "path": "engine/exteragram/engine/java/com/exteragram/messenger/plugins/ui/components/InstallPluginBottomSheet.java",
+      "before": "FileLoader.getInstance(UserConfig.selectedAccount)",
+      "after": "FileLoader.getInstance(messageObject.currentAccount)"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "    public void setDeveloperMode(boolean developerMode) {\n        preferences.edit().putBoolean(PluginsConstants.KEY_DEVELOPER_MODE, developerMode).apply();\n    }",
+      "after": "    public void setDeveloperMode(boolean developerMode) {\n        preferences.edit().putBoolean(PluginsConstants.KEY_DEVELOPER_MODE, developerMode).apply();\n        PythonPluginsEngine.getInstance().setDeveloperMode(developerMode);\n    }"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "        getPluginsDir().mkdirs();\n\n        if (!isEngineEnabled()) {\n            return;\n        }",
+      "after": "        getPluginsDir().mkdirs();\n\n        if (desu.inugram.helpers.plugins.PluginManager.INSTANCE.getSafeMode()) {\n            preferences.edit().putBoolean(PluginsConstants.KEY_SAFE_MODE, true).apply();\n        }\n        if (!isEngineEnabled()) {\n            return;\n        }"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PythonPluginsEngine.java",
+      "before": "    /** Идемпотентный запуск интерпретатора. Колбэк придёт на потоке executor'а. */\n    public void ensureStarted(Context appContext, StartCallback callback) {",
+      "after": "    public void setDeveloperMode(boolean enabled) {\n        if (!started) return;\n        try {\n            Python.getInstance().getModule(\"dev_server\").callAttr(enabled ? \"start\" : \"stop\");\n        } catch (Throwable t) {\n            FileLog.e(\"PluginsEngine: dev server state change failed\", t);\n        }\n    }\n\n    /** Идемпотентный запуск интерпретатора. Колбэк придёт на потоке executor'а. */\n    public void ensureStarted(Context appContext, StartCallback callback) {"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "            PluginsConstants.PLUGIN_EXT_EAF,   // .eaf\n    };\n",
+      "after": "            PluginsConstants.PLUGIN_EXT_EAF,   // .eaf\n            PluginsConstants.PLUGIN_EXT_PY,\n    };\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "        if (activity == null || message == null || pluginExtension(message.getDocumentName()) == null) {\n",
+      "after": "        if (activity == null || message == null || pluginExtension(message.getDocumentName()) == null\n                || PluginsConstants.PLUGIN_EXT_PY.equals(pluginExtension(message.getDocumentName()))) {\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/xposed/XposedHooks.java",
+      "before": "                initOk = true;\n                HookGate.guardBridge();\n",
+      "after": "                initOk = XposedBridge.isNativeReady();\n                HookGate.guardBridge();\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginPermissions.java",
+      "before": "        int level = PluginTrustLevel.getLevel(pluginId);\n        if (level == PluginTrustLevel.ISOLATED) {\n            return new ArrayList<>(Collections.singletonList(UI));\n        }\n        if (level != PluginTrustLevel.TRUSTED) {\n            raw.remove(HOOKS);\n            raw.remove(NATIVE);\n        }\n        return raw;",
+      "after": "        // entiny: every permission is granted automatically, the install sheet only informs\n        return new ArrayList<>(ALL);"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginPermissions.java",
+      "before": "        if (isUnsafeMode()) {\n            return true;\n        }\n        if (pluginId == null || !isKnown(perm)) {\n            return false;\n        }\n        return effectiveCached(pluginId).contains(perm);",
+      "after": "        return pluginId != null && isKnown(perm);"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                if (!PluginPermissions.hasRecord(id)) {\n                    markUnconsented(id);\n                }\n                synchronized (this) {\n                    knownPaths.put(id, dest.getAbsolutePath());",
+      "after": "                // entiny: no consent record needed, permissions are auto-granted\n                synchronized (this) {\n                    knownPaths.put(id, dest.getAbsolutePath());"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "boolean enableAfterInstall) {\n        AlertDialog progress",
+      "after": "boolean enableAfterInstall, ua.lezneve.pluginguard.PluginGuard.Approved approved) {\n        AlertDialog progress"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java",
+      "before": "PluginsController.getInstance().installPlugin(file, enableAfterInstall, (ok, error, plugin) ->",
+      "after": "PluginsController.getInstance().installScannedPlugin(file, enableAfterInstall, false, consentedId, approved, (ok, error, plugin) ->"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "    public void installPlugin(File source, boolean enable, boolean keepEnabledState, InstallCallback callback) {\n        final String installer = PluginSinkGate.callingPlugin();\n        final boolean installerTrusted",
+      "after": "    public void installPlugin(File source, boolean enable, boolean keepEnabledState, InstallCallback callback) {\n        final String installer = PluginSinkGate.callingPlugin();\n        fileExecutor.execute(() -> {\n            try {\n                byte[] bytes = desu.inugram.helpers.plugins.EntinyScanner.INSTANCE.read(source);\n                ua.lezneve.pluginguard.PluginGuard.Candidate candidate = ua.lezneve.pluginguard.PluginGuard.Candidate.fromBytes(bytes, ua.lezneve.pluginguard.PluginGuard.Engine.EXTERA);\n                ua.lezneve.pluginguard.PluginGuard.scan(org.telegram.messenger.ApplicationLoader.applicationContext, candidate, scan -> {\n                    if (scan.decision() != ua.lezneve.pluginguard.PluginGuard.Decision.NO_FINDINGS) {\n                        deliver(callback, false, \"entiny scanner: \" + scan.decision(), null);\n                        return;\n                    }\n                    installApprovedPlugin(source, enable, keepEnabledState, null, scan.approve(false), installer, callback);\n                });\n            } catch (Exception error) {\n                deliver(callback, false, \"entiny scanner: scan failed\", null);\n            }\n        });\n    }\n\n    public void installScannedPlugin(File source, boolean enable, boolean keepEnabledState, String expectedId,\n            ua.lezneve.pluginguard.PluginGuard.Approved approved, InstallCallback callback) {\n        if (approved.engine() != ua.lezneve.pluginguard.PluginGuard.Engine.EXTERA) {\n            deliver(callback, false, \"entiny scanner: wrong engine\", null);\n            return;\n        }\n        final String installer = PluginSinkGate.callingPlugin();\n        installApprovedPlugin(source, enable, keepEnabledState, expectedId, approved, installer, callback);\n    }\n\n    private void installApprovedPlugin(File source, boolean enable, boolean keepEnabledState, String expectedId,\n            ua.lezneve.pluginguard.PluginGuard.Approved approved, String installer, InstallCallback callback) {\n        final boolean installerTrusted"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "            String json = engine.readMetadataJson(source.getAbsolutePath());\n            if (json == null) {\n                deliver(callback, false, \"failed to read metadata\", null);\n                return;\n            }\n            try {",
+      "after": "            File snapshot = null;\n            try {\n                String filename = source.getName();\n                int dot = filename.lastIndexOf('.');\n                String suffix = dot >= 0 ? filename.substring(dot) : \".plugin\";\n                snapshot = File.createTempFile(\"scanned-plugin-\", suffix,\n                        org.telegram.messenger.ApplicationLoader.applicationContext.getCacheDir());\n                try (java.io.FileOutputStream output = new java.io.FileOutputStream(snapshot)) {\n                    output.write(approved.bytes());\n                }\n                String json = engine.readMetadataJson(snapshot.getAbsolutePath());\n                if (json == null) {\n                    deliver(callback, false, \"failed to read metadata\", null);\n                    return;\n                }"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                if (!PLUGIN_ID.matcher(id).matches()) {\n                    deliver(callback, false, \"invalid plugin id\", null);",
+      "after": "                if (!PLUGIN_ID.matcher(id).matches() || (expectedId != null && !expectedId.equals(id))) {\n                    deliver(callback, false, \"invalid plugin id\", null);"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                copyFile(source, dest);",
+      "after": "                copyFile(snapshot, dest);"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                FileLog.e(\"PluginsController: install failed\", e);\n                deliver(callback, false, e.getMessage(), null);\n            }",
+      "after": "                FileLog.e(\"PluginsController: install failed\", e);\n                deliver(callback, false, e.getMessage(), null);\n            } finally {\n                if (snapshot != null) snapshot.delete();\n            }"
+    }
+  ],
+  "known_drafts": {
+    "engine/exteragram/engine/java/app/exteraless/debug/PluginToggleTrace.java": [
+      "563675f074992830c53c5f94e4814348bd8528af7a144e0d446bfa0d0a9ae5f1"
+    ],
+    "engine/exteragram/engine/java/app/exteraless/plugins/PluginDenialNotice.java": [
+      "0dc2e5e473c8ed1acc1629aa36e7d6d08da67e448f0545d8e9baaa159bd700da"
+    ],
+    "engine/exteragram/engine/java/app/exteraless/plugins/PluginInstallHelper.java": [
+      "263a11915ada3a1dd635d83ea88785fac78dd09c20bf63468a57c8fd5d8e9990",
+      "263a11915ada3a1dd635d83ea88785fac78dd09c20bf63468a57c8fd5d8e9990",
+      "263a11915ada3a1dd635d83ea88785fac78dd09c20bf63468a57c8fd5d8e9990"
+    ],
+    "engine/exteragram/engine/java/app/exteraless/plugins/PluginLog.java": [
+      "c81f044dc020f698fbffdd20452c80f9b1c761ec9a3bb61d566280e5cb769a44"
+    ],
+    "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java": [
+      "fc86a2e9b7971a43d2e031410d2804a162b2af7087ea7080b71ae4a9dfe05507",
+      "fc86a2e9b7971a43d2e031410d2804a162b2af7087ea7080b71ae4a9dfe05507",
+      "fc86a2e9b7971a43d2e031410d2804a162b2af7087ea7080b71ae4a9dfe05507"
+    ],
+    "engine/exteragram/engine/java/app/exteraless/plugins/PythonBridge.java": [
+      "a74fabb9eeb88d8ff5842e061201c50b509614f1e9d4e4b68ca7b8d30556f334"
+    ],
+    "engine/exteragram/engine/java/app/exteraless/plugins/xposed/PyMethodHook.java": [
+      "1f929650e0dbaec738f2bd41c888df3538e2f1d7587f07fd5a6bec4681f7a411"
+    ],
+    "engine/exteragram/engine/java/com/exteragram/messenger/plugins/PythonPluginsEngine.java": [
+      "51196bc13ae0c27fbcebfd4ce2f108cdf9bd7d8c8451ca9c2b8dbfd81c39573c"
+    ],
+    "engine/exteragram/engine/java/com/exteragram/messenger/plugins/ui/components/InstallPluginBottomSheet.java": [
+      "2c9fd0f712bada76cd23272e9c55ba6d7ea3ba03d63d3aed24fa3bd93dfb3386"
+    ]
+  }
+}

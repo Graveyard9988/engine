@@ -1,0 +1,14 @@
+{
+  "upstream": {
+    "url": "https://github.com/exteraless/exteraless.git",
+    "commit": "996db78c7bba8c6fc4e33d85ede9db21141aa12a"
+  },
+  "runtime_upstream": {
+    "url": "https://github.com/exteraless/chaquopy.git",
+    "commit": "eab341a401913ac50254ff20e9efeebeaae872ef"
+  },
+  "host": {
+    "commit": "4593a9d10d05dcae87d596ec64f932c4aadff178",
+    "stock_commit": "6207583fae"
+  }
+}

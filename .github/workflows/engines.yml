@@ -69,9 +69,9 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: entinyGram/extera
-          ref: 2c69fa3ce9d851f4e096f5c1520485ef2f78dfcc
-          path: android/extera-plugins
+          repository: entinyGram/engine
+          ref: ${{ github.sha }}
+          path: android/engine
           persist-credentials: false
 
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
@@ -92,6 +92,14 @@ jobs:
             cmake;3.31.6
             ndk;27.2.12479018
 
+      - name: Check both SDKs
+        run: |
+          bun install --cwd inugram --frozen-lockfile --ignore-scripts
+          bun run --cwd inugram typecheck
+          bun run --cwd inugram build
+          bun test ./exteragram/tests
+          python -B -m unittest discover -s exteragram/tests -p 'test_*.py'
+
       - name: Prepare provider inputs
         working-directory: android
         run: |
@@ -100,6 +108,7 @@ jobs:
           cargo entiny setup --ci
           python -B tools/engine-packs/check_inugram_boundary.py
           bun tools/engine-packs/prepare-host.ts --provider --apply --fetch
+          python -B engine/exteragram/sdk/check.py --provider engine/exteragram/engine
           mkdir -p ~/.gradle
           echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
           rustup target add aarch64-linux-android
