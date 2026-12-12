@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.class
+*.apk
+*.pem
+*.p12
+*.key
+*.jks
+*.egengine
+!fixtures-catalog/test-only.egengine
+/out/
+/build/
+/.env*

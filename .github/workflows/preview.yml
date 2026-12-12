@@ -1,0 +1,87 @@
+name: Sign a reviewed ARM64 preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft_id:
+        description: Draft prerelease ID
+        type: string
+        required: true
+      host:
+        description: Exact 40-character local Android host fingerprint
+        type: string
+        required: true
+      version:
+        description: Prerelease version
+        type: string
+        required: true
+      inugram_sha256:
+        description: Approved SHA-256 for inugram
+        type: string
+        required: true
+      extera_sha256:
+        description: Approved SHA-256 for exteraGram
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: engine-${{ inputs.host }}
+  cancel-in-progress: false
+env:
+  DRAFT_ID: ${{ inputs.draft_id }}
+  HOST: ${{ inputs.host }}
+  VERSION: ${{ inputs.version }}
+  INU: ${{ inputs.inugram_sha256 }}
+  EXTERA: ${{ inputs.extera_sha256 }}
+
+jobs:
+  inspect:
+    if: github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test the release tooling
+        run: |
+          node --test *.test.mjs
+          python3 -B -m unittest discover -s . -p 'test_*.py'
+          python3 -B -m unittest discover -s extera-bootstrap -p 'test_*.py'
+      - name: Verify the two archives before requesting review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -B review_preview.py "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" | tee digests
+          echo "Host $HOST" >> "$GITHUB_STEP_SUMMARY"
+          cat digests >> "$GITHUB_STEP_SUMMARY"
+
+  sign:
+    needs: inspect
+    environment: engine-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch and recheck the reviewed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B review_preview.py "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA"
+      - name: Sign the exact pair
+        env:
+          ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
+        run: node release.mjs --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
+      - name: Publish after checking the uploaded catalog and both archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "engines-$HOST" --repo entinyGram/engine signed/catalog.json signed/catalog.sig
+          python3 -B review_preview.py "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" --publish

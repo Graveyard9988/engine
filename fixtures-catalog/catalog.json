@@ -1,0 +1,1 @@
+{"schema":1,"sequence":7,"generatedAt":1797033540,"expiresAt":1797120000,"engines":[{"id":"extera","version":"0.1.0-test","hostBuild":"test-host-0123456789abcdef","hostApi":1,"abi":"arm64-v8a","minAndroidApi":24,"maxAndroidApi":37,"releaseTag":"test-20261212","asset":"test-only.egengine","sha256":"311593e0ee389c47c12e6f79baf1cef8278e63bb3d8b5527e7381f57c46f6aaf","size":53}]}
