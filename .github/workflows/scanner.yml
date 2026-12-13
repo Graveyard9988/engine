@@ -1,0 +1,101 @@
+name: Build plugin scanner
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable scanner version matching both Cargo manifests
+        required: true
+        type: string
+      publish:
+        description: Publish a stable release and mirror the ARM64 module
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: scanner-${{ inputs.version }}
+  cancel-in-progress: false
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    if: github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate version and run scanner tests
+        run: |
+          python3 - <<'PY'
+          import os, re, tomllib
+          version = os.environ['VERSION']
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version)
+          for manifest in ('scanner/Cargo.toml', 'scanner/android/jni/Cargo.toml'):
+              with open(manifest, 'rb') as source:
+                  assert tomllib.load(source)['package']['version'] == version
+          PY
+          cargo test --locked --manifest-path scanner/Cargo.toml
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ndk;29.0.14206865
+      - name: Build Android libraries
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          cargo install cargo-ndk --locked --version 4.1.2
+          pwsh -NoProfile -File scanner/android/build-android.ps1
+          mkdir dist
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            so="out/scanner/$abi/libplugin_analyzer_android.so"
+            test -s "$so" && test "$(stat -c %s "$so")" -le 8388608 || exit 1
+            readelf -Ws "$so" | grep -w Java_ua_lezneve_pluginguard_NativeAnalyzer_analyze
+            readelf -lW "$so" | awk '$1 == "LOAD" {n++; if ($NF != "0x4000") exit 1} END {if (!n) exit 1}'
+            cp "$so" "dist/scanner-$VERSION-$abi.so"
+          done
+          cd dist
+          sha256sum *.so | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: scanner-${{ inputs.version }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: inputs.publish
+    environment: engine-signing
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: scanner-${{ inputs.version }}
+          path: dist
+      - name: Publish stable scanner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          gh release create "scanner-$VERSION" --repo entinyGram/engine --target "$GITHUB_SHA" \
+            --title "plugin scanner $VERSION" --notes "android scanner modules for arm64-v8a, armeabi-v7a and x86_64." \
+            --latest=false --prerelease=false dist/*.so dist/SHA256SUMS
+      - name: Mirror new ARM64 module
+        env:
+          ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
+        run: |
+          so="dist/scanner-$VERSION-arm64-v8a.so"
+          digest=$(sha256sum "$so" | cut -d' ' -f1)
+          target="scanner/modules/arm64-v8a/$digest.so"
+          if test -f "$target"; then cmp "$so" "$target"; exit 0; fi
+          mkdir -p "$(dirname "$target")"
+          cp "$so" "$target"
+          node scanner/android/publish.mjs arm64-v8a "$digest"
