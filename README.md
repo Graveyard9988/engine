@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <a href="docs/">docs</a> ? <a href="https://github.com/entinyGram/engine/releases">releases</a> ? <a href="https://github.com/entinyGram/android">android</a>
+  <a href="docs/">docs</a> · <a href="https://github.com/entinyGram/engine/releases">releases</a> · <a href="https://github.com/entinyGram/android">android</a>
 </p>
 
 # engine
 
-two optional plugin engines for entinyGram. install either one, or both, from **Settings ? Plugins** on arm64 devices running Android 8 through API 37. downloads are public.
+two optional plugin engines for entinyGram. install either one, or both, from **Settings → Plugins** on arm64 devices running Android 8 through API 37. downloads are public.
 
 | engine | write plugins | try them on a device |
 | --- | --- | --- |
