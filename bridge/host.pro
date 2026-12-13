@@ -8,3 +8,4 @@
 -keep class kotlin.** { *; }
 -keep class com.google.gson.Gson { *; }
 -keep class com.google.gson.Strictness { *; }
+-keep class androidx.core.content.IntentCompat { *; }
