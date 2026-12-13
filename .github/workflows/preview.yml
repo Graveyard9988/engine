@@ -99,3 +99,7 @@ jobs:
         run: |
           gh release upload "engines-$HOST" --repo entinyGram/engine signed/catalog.json signed/catalog.sig
           python3 -B review_preview.py "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" --publish
+      - name: Mirror signed engines to Telegram
+        env:
+          ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
+        run: node telegram_mirror.mjs

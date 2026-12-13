@@ -20,3 +20,9 @@ two optional plugin engines for entinyGram. install either one, or both, from **
 open **Plugins** to check for updates. **Update** appears beside an installed engine when the signed catalog offers a new package. confirm the download and restart if prompted. removing an engine keeps your plugins and their settings.
 
 the app verifies the catalog signature, Android build, architecture and package digest. [how releases work](docs/build.md)
+
+## Telegram mirror
+
+Enable **Settings → Plugins → Telegram mirror** to retry downloads through the current Telegram account when GitHub is unreachable. The app checks the same signed catalog and package hashes on both paths.
+
+Grant the bot permission to post in @entinyGramStorage and set `ENGINE_MIRROR_BOT_TOKEN` in the engine repository's `engine-signing` environment. Without that secret, releases skip the mirror with a warning. Both release and signed preview workflows upload the two documents first, then post their message IDs with the original catalog and signature. Keep the index and its documents together.

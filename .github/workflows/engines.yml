@@ -198,3 +198,7 @@ jobs:
             --title "Plugin engines $VERSION · ${HOST:0:7}" \
             --notes "ARM64, Android 8–17. Android sources https://github.com/entinyGram/android/commit/$HOST" \
             packs/*.egengine signed/catalog.json signed/catalog.sig
+      - name: Mirror signed engines to Telegram
+        env:
+          ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
+        run: node telegram_mirror.mjs
