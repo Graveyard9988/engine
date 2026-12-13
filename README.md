@@ -21,6 +21,10 @@ open **Plugins** to check for updates. **Update** appears beside an installed en
 
 the app verifies the catalog signature, Android build, architecture and package digest. [how releases work](docs/build.md)
 
+## Plugin scanner
+
+The [scanner](scanner/) runs locally in an isolated Android process. The app downloads the matching module on demand and checks its SHA-256 against the digest in the APK.
+
 ## Telegram mirror
 
 **Settings → Plugins → Telegram mirror** is on by default. Downloads use the current Telegram account first and fall back to GitHub. Turn it off to use GitHub only. The app checks the same signed catalog and package hashes on both paths.
