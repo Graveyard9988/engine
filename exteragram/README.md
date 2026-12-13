@@ -4,7 +4,7 @@
 
 # exteraGram provider and python sdk
 
-This independent adaptation of [exteraGram](https://github.com/exteraSquad/exteraGram) for entinyGram includes the [Python SDK](sdk/), loader, Android bridge and build tools. The [signed engine workflow](../.github/workflows/engines.yml) produces the downloadable provider for ARM64. The device [acceptance checklist](docs/acceptance.md) is still open.
+this independent adaptation of [exteraGram](https://github.com/exteraSquad/exteraGram) for entinyGram includes the [Python SDK](sdk/), loader, Android bridge and build tools. the [signed engine workflow](../.github/workflows/engines.yml) produces the downloadable provider for ARM64. the device [acceptance checklist](docs/acceptance.md) is still open.
 
 ## what is inside
 
@@ -46,7 +46,7 @@ then run from the entinyGram root:
 | preview the build | `bun engine/exteragram/build.ts --dry-run` |
 | test | `bun test engine/exteragram/tests` |
 
-Downloadable providers get their SDK updates from the signed engine package. The standalone archive tool is independent of engine signing.
+downloadable providers get their SDK updates from the signed engine package. the standalone archive tool is independent of engine signing.
 
 ## docs
 
@@ -61,7 +61,7 @@ Downloadable providers get their SDK updates from the signed engine package. The
 
 ## credits
 
-The [exteraGram project](https://github.com/exteraSquad/exteraGram) defines the plugin API. This port uses [exteraless](https://github.com/exteraless/exteraless) and a Chaquopy fork pinned in [manifest/sources.json](manifest/sources.json).
+the [exteraGram project](https://github.com/exteraSquad/exteraGram) defines the plugin API. this port uses [exteraless](https://github.com/exteraless/exteraless) and a Chaquopy fork pinned in [manifest/sources.json](manifest/sources.json).
 
 ## license
 

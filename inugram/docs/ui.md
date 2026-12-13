@@ -1,21 +1,21 @@
 # UI
 
-Most of the time, plugins don't need to manually manage Android views directly.
-Instead, Inugram provides a declarative UI layer, keeping the plugin UI consistent
+most of the time, plugins don't need to manually manage Android views directly.
+instead, Inugram provides a declarative UI layer, keeping the plugin UI consistent
 with the rest of the app
 
-Most of these don't require any grants.
+most of these don't require any grants.
 
-## Elements and icons are values
+## elements and icons are values
 
-There are three main building blocks for the UI:
+there are three main building blocks for the UI:
 - `UIElement` - an opaque descriptor of a widget, such as a button or a switch
 - `UIIcon` - an opaque descriptor of an icon, such as a built-in one or a custom SVG
 - `UIPage` - an actual custom page
 
-Most of these can be built with the `inu.ui.*` and `inu.icons.*` functions respectively.
+most of these can be built with the `inu.ui.*` and `inu.icons.*` functions respectively.
 
-## Settings pages
+## settings pages
 
 A settings page is a title plus an `items` function that returns the rows to show:
 
@@ -52,52 +52,52 @@ const page /* UIPage */ = inu.ui.settingsPage({
 inu.registerSettings(page)
 ```
 
-### How rendering works
+### how rendering works
 
-The pages are declarative - `items()` function, returning `UIElement[]`.
-You can think of it as a very simplified React.
+the pages are declarative - `items()` function, returning `UIElement[]`.
+you can think of it as a very simplified React.
 
-The `items()` function is called to build the UI when:
+the `items()` function is called to build the UI when:
 - the page opens
 - the user interacts with the UI
 - you explicitly call `page.invalidate()`
 
-Since the UI automatically invalidates after interactions, you only really need `invalidate()`
+since the UI automatically invalidates after interactions, you only really need `invalidate()`
 when the state changes from outside the page, for example after a timer or a network request.
 
-**Controls do not hold their own state.** Think of it as "controlled" inputs in React.
-For example, a switch value shows whatever `checked` the last `items()` returned.
-If `onChange` does not store the new value, the switch flips back on the next render.
+**controls do not hold their own state.** Think of it as "controlled" inputs in React.
+for example, a switch value shows whatever `checked` the last `items()` returned.
+if `onChange` does not store the new value, the switch flips back on the next render.
 
-> Note: a subtle exception to this is `inu.ui.slider`: re-running `items()` on every change
+> note: a subtle exception to this is `inu.ui.slider`: re-running `items()` on every change
 > would be too expensive, so the new value is only reported on release.
 
-If `items()` throws, the error goes to the plugin log and the page keeps its last good render.
+if `items()` throws, the error goes to the plugin log and the page keeps its last good render.
 
-### Row identity
+### row identity
 
-Every row in the page has an `id`, used to identify it across renders.
-Think of it as a `key` in React.
+every row in the page has an `id`, used to identify it across renders.
+think of it as a `key` in React.
 
-In simple cases, you don't really need row IDs, and it is automatically derived from other parameters
-(namely, row type + text + occurrence index). However, when you have dynamic rows (e.g. a section only visible when a switch is on), it is highly recommended to use explicit `id`-s for them to properly match.
+in simple cases, you don't really need row IDs, and it is automatically derived from other parameters
+(namely, row type + text + occurrence index). however, when you have dynamic rows (e.g. a section only visible when a switch is on), it is highly recommended to use explicit `id`-s for them to properly match.
 
-### Available elements
+### available elements
 
-| Function | Description |
+| function | Description |
 | --- | --- |
 | `header(text)` | Section title. |
 | `button` | A simple button row, optionally with a subtitle, icon and value (shown on the trailing side) |
 | `check` | A `button` with a switch on the trailing side |
 | `select` | A `button` with `<select>` semantics - on tap, a selection menu (or a dialog) is shown |
-| `slider` | A slider with an optional title, value formatter and reset button. As mentioned above, `onChange` is only fired on release, to avoid too many re-renders |
+| `slider` | A slider with an optional title, value formatter and reset button. as mentioned above, `onChange` is only fired on release, to avoid too many re-renders |
 | `separator(text?)` | A divider with optional footer text. |
 
-See [elements.md](elements.md) for screenshots of every element, menus and dialogs.
+see [elements.md](elements.md) for screenshots of every element, menus and dialogs.
 
-### Menus
+### menus
 
-Every callback on a row gets a `UIAnchor` as its last argument, allowing you to open a popup menu
+every callback on a row gets a `UIAnchor` as its last argument, allowing you to open a popup menu
 next to the row, using `anchor.openMenu(items)`:
 
 ```ts
@@ -118,7 +118,7 @@ inu.ui.button({
 
 `'separator'` draws a gap between the items.
 
-### Opening pages
+### opening pages
 
 `inu.ui.openPage(page)` opens one of your pages. `openPage` also takes a stock target:
 
@@ -129,27 +129,27 @@ inu.ui.openPage({ type: 'settings' })
 
 - `account` defaults to the active account.
 - `chat` and `profile` need the dialog to be known to the app, or they throw `not-found`.
-- Secret chats are refused with `forbidden`.
+- secret chats are refused with `forbidden`.
 - `topicId` is only valid for `chat`.
 
 
-### Page lifetime
+### page lifetime
 
 A page lives until you call `page.dispose()`, the reference is GC-ed, or the plugin unloads.
-As long as the page is live, you can open it using `inu.ui.openPage`.
+as long as the page is live, you can open it using `inu.ui.openPage`.
 
-For pages you rebuild on each open, pass `transient: true`.
-This is pretty much a shorthand for `onClose: () => page.dispose()`.
+for pages you rebuild on each open, pass `transient: true`.
+this is pretty much a shorthand for `onClose: () => page.dispose()`.
 
 `registerSettings(page)` makes `page` the plugin's settings entry in the plugin list,
 showing a "Settings" button next to the plugin's name in the app's list.
 
 
-## Icons
+## icons
 
-Many of the UI rows accept an `icon` parameter, which is an `UIIcon`. You can get one using:
+many of the UI rows accept an `icon` parameter, which is an `UIIcon`. you can get one using:
 
-| Function | Description |
+| function | Description |
 | --- | --- |
 | `common(name)` | A built-in icon from a fixed list |
 | `animation(name)` | A built-in animated icon |
@@ -158,19 +158,19 @@ Many of the UI rows accept an `icon` parameter, which is an `UIIcon`. You can ge
 | `svg(source)` | Custom SVG |
 | `avatar(dialogId, options?)` | A user's or chat's profile photo, initials while it loads; `dialogId` is a marked peer id (`-100…` for channels) |
 
-Additionally, you can use some of the less-safe APIs:
+additionally, you can use some of the less-safe APIs:
 
-| Function | Description |
+| function | Description |
 | --- | --- |
 | `resourceIcon(id)` | An icon from `R.drawable.{name}` |
 | `rawAnimation(name)` | A Lottie animation from `R.raw.{name}` |
 | `drawableIcon(name, options?)` | A custom "icon" backed by a `Drawable` (needs `unsafe.jvm`) |
 
-## Actions
+## actions
 
-Using actions APIs, you can expand the app's built-in menus with custom actions:
+using actions APIs, you can expand the app's built-in menus with custom actions:
 
-| Function | Where | Context |
+| function | Where | Context |
 | --- | --- | --- |
 | `registerGlobalAction` | Drawer or main activity's ⋮ |
 | `registerChatAction` | Chat activity's ⋮ |
@@ -197,32 +197,32 @@ inu.registerMessageAction({
 })
 ```
 
-### Static and dynamic rows
+### static and dynamic rows
 
 `text` and `icon` can be plain values or getters. `visible` is always a getter.
 
-Prefer static `text` and `icon` values, as they are cheaper to compute,
+prefer static `text` and `icon` values, as they are cheaper to compute,
 and if you can't - keep the getters fast.
 
-Getters may return promises, e.g. to `await` a cached database read. The whole menu has a 150 ms
-budget: rows still pending by then are not shown, and late answers are ignored. Network requests
+getters may return promises, e.g. to `await` a cached database read. the whole menu has a 150 ms
+budget: rows still pending by then are not shown, and late answers are ignored. network requests
 will usually miss it.
 
-### Other rules
+### other rules
 
-- `id` must be stable. The ID is used to actually dispatch the event, as well as to keep the
+- `id` must be stable. the ID is used to actually dispatch the event, as well as to keep the
   user's hide/pin/order settings for the row.
-- At most 8 rows per menu per plugin. Registering past that throws `quota-exceeded`.
-- Users can hide, pin and reorder chat and message actions in the app's menu settings. That
+- at most 8 rows per menu per plugin. registering past that throws `quota-exceeded`.
+- users can hide, pin and reorder chat and message actions in the app's menu settings. that
   screen calls your `text` and `icon` getters with `null` instead of a context, and never calls
-  `visible`. The typings reflect this: those getters take `Ctx | null`.
-- Unpinned rows go into an "Actions" submenu, unless only one row is visible: then it shows inline.
-- Actions never show in secret chats.
-- `callback` handles taps. Optional `secondaryCallback` handles long taps.
+  `visible`. the typings reflect this: those getters take `Ctx | null`.
+- unpinned rows go into an "Actions" submenu, unless only one row is visible: then it shows inline.
+- actions never show in secret chats.
+- `callback` handles taps. optional `secondaryCallback` handles long taps.
 
-## Dialogs
+## dialogs
 
-| Function | Decsription |
+| function | Decsription |
 | --- | --- |
 | `toast(text)` | Shows a native Android toast |
 | `bulletin(options)` | Shows a customizable bulletin, resolves with `'button'`, `'clicked'` or `'dismissed'` |
@@ -242,19 +242,19 @@ if (answer === 'positive') {
 }
 ```
 
-## Files
+## files
 
-There are also a few functions to load/save files from a plugin.
+there are also a few functions to load/save files from a plugin.
 
-`inu.ui.pickFile()` opens the "open" system file picker. The chosen files are copied into the plugin's
+`inu.ui.pickFile()` opens the "open" system file picker. the chosen files are copied into the plugin's
 private storage, and returned as one or more `File`-s.
 
 `inu.ui.saveFile(content)` opens a "save as" dialog and resolves with `true` if the user saved.
 `content` is a `Blob` or `Uint8Array` of up to 32 MB, or `{ path }`grant.
 
-See [io.md](io.md) for more info on blobs and paths.
+see [io.md](io.md) for more info on blobs and paths.
 
-## Chat history
+## chat history
 
 `openChatHistory` and its data-source and controller types are [experimental](README.md#api-stability).
 
@@ -284,21 +284,21 @@ const history = inu.ui.openChatHistory({
 history.closed.then(() => console.log('left'))
 ```
 
-The full API is described in the `d.ts` files, but a quick overview:
+the full API is described in the `d.ts` files, but a quick overview:
 
 - `loadAround(target)` loads the page that replaces the screen's content: `'initial'` when it opens, `'newest'` on "jump to bottom",
-  or an entry that is not loaded (reply taps, `scrollTo`). It returns `older`/`newer` cursors and the `focus` key
+  or an entry that is not loaded (reply taps, `scrollTo`). it returns `older`/`newer` cursors and the `focus` key
   (the first unread entry for `'initial'`), or `null` for an entry that does not exist.
 - `loadMore(cursor, direction)` loads the next page in a direction, returning its `next` cursor.
-- Messages are addressed by a string key, which is by default `${dialogId}:${id}` (marked peer id)
+- messages are addressed by a string key, which is by default `${dialogId}:${id}` (marked peer id)
 - `replyTo` can be used to link a reply to another entry by key, or by an entry (`{ key?, message }`) to draw the header while the target is not loaded
   (regular `reply_to` *usually* works too, if the default key is used).
-- Messages can be "synthetic", i.e. not backed by a real server message.
+- messages can be "synthetic", i.e. not backed by a real server message.
 - `onHeaderTap` handles taps on the chat header.
 - `button: { text, onClick }` can be used to add a button on the bottom of the screen
 - `append`, `replace`, `remove` and `scrollTo` on the handle allow imperative updates to the page
 
-## Current screen
+## current screen
 
 `getCurrentScreen`, `onScreenChanged`, and their screen/event types are [experimental](README.md#api-stability).
 

@@ -1,7 +1,7 @@
 # @inugram/cli
 
 CLI to develop and build [Inugram](https://github.com/teidesu/inugram) plugins.
-Guides on grants, routines, interception and more are in the [plugin docs](https://github.com/entinyGram/engine/tree/main/inugram/docs).
+guides on grants, routines, interception and more are in the [plugin docs](https://github.com/entinyGram/engine/tree/main/inugram/docs).
 
 ```bash
 pnpm dlx @inugram/cli init my-plugins
@@ -9,14 +9,14 @@ cd my-plugins
 pnpm install
 ```
 
-## Why?
+## why?
 
-Each plugin is one `.inu.js` script with an `==InuPlugin==` metadata header, run in its own QuickJS engine.
+each plugin is one `.inu.js` script with an `==InuPlugin==` metadata header, run in its own QuickJS engine.
 
-The CLI simplifies bundling TypeScript, generates the header from your config automatically,
+the CLI simplifies bundling TypeScript, generates the header from your config automatically,
 and validates grants before you install the plugin.
 
-## Commands
+## commands
 
 | | |
 | --- | --- |
@@ -32,9 +32,9 @@ and validates grants before you install the plugin.
 | `inu remove <file>` | uninstall a dev plugin by file name |
 | `inu publish [names...]` | build and post plugins to their repo channel, see [Publishing](#publishing) |
 
-Run any of them with `--help` for its options.
+run any of them with `--help` for its options.
 
-## Configuration
+## configuration
 
 `inu.config.ts`, in the package root:
 
@@ -58,9 +58,9 @@ export default defineConfig({
 })
 ```
 
-Each key defines a plugin, `inu build dog` builds into `dist/dog.inu.js`.
+each key defines a plugin, `inu build dog` builds into `dist/dog.inu.js`.
 
-### Manifest
+### manifest
 
 A plugin's manifest lives in its entry:
 
@@ -92,12 +92,12 @@ export const manifest = {
 } satisfies inu.Manifest
 ```
 
-The CLI reads it without running the entry, so it must be a plain literal: no variables, spreads,
-calls or interpolation. Anything computed belongs in `inu.config.ts`, which runs in Node.
+the CLI reads it without running the entry, so it must be a plain literal: no variables, spreads,
+calls or interpolation. anything computed belongs in `inu.config.ts`, which runs in Node.
 
-Keys in the entry override the plugin's `manifest` in the config, which overrides the config's
+keys in the entry override the plugin's `manifest` in the config, which overrides the config's
 top-level `manifest`. A key replaces the one below it whole, so a `grants` list is never combined;
-only `extra` is merged key by key. Any layer may be absent, as long as the merged manifest has a
+only `extra` is merged key by key. any layer may be absent, as long as the merged manifest has a
 `name`.
 
 `inu.Manifest` comes from `@inugram/cli/manifest.d.ts`, listed in the template's `tsconfig.json`:
@@ -106,16 +106,16 @@ only `extra` is merged key by key. Any layer may be absent, as long as the merge
 { "compilerOptions": { "types": ["@inugram/plugin-types", "@inugram/cli/manifest.d.ts"] } }
 ```
 
-The installed `@inugram/plugin-types` version supplies `@plugin-api` and `@platform`.
+the installed `@inugram/plugin-types` version supplies `@plugin-api` and `@platform`.
 
-Plugins in one repo can import shared source.
+plugins in one repo can import shared source.
 
-### Custom build options
+### custom build options
 
-Use `esbuild(options, plugin)` to change build options. Changes to the format, target, or banner
+use `esbuild(options, plugin)` to change build options. changes to the format, target, or banner
 can make the output incompatible with the app.
 
-For example, to minify the output:
+for example, to minify the output:
 
 ```ts
 export default defineConfig({
@@ -126,10 +126,10 @@ export default defineConfig({
 })
 ```
 
-> Note: it is highly encouraged for plugins to be transparent, thus minifying the plugin code is
+> note: it is highly encouraged for plugins to be transparent, thus minifying the plugin code is
 > considered a bad practice, and will lead to a warning banner in the app
 
-## Publishing
+## publishing
 
 A plugin repo is a Telegram channel: each `.inu.js` post in it is a release, and the app offers
 the newest post of an installed plugin as its update. `inu publish` posts there from your account,
@@ -150,30 +150,30 @@ export default defineConfig({
 pnpm exec inu publish dog -m 'fixed the bark' --bump patch
 ```
 
-It builds the plugins, finds each one's newest post in its repo and posts the new build with a
-caption made of the name, version, description and `-m` notes. It skips a plugin whose version is
+it builds the plugins, finds each one's newest post in its repo and posts the new build with a
+caption made of the name, version, description and `-m` notes. it skips a plugin whose version is
 already the newest post, and refuses one older than it unless `--force`, since the app would offer
 it as an update. `--bump major|minor|patch` raises the version in the entry's `export const
 manifest`, and writes it only once the plugin is posted. `--dry-run` posts and writes nothing.
 
-The first run asks for an `api_id` and `api_hash` from <https://my.telegram.org>, unless
-`@mtcute/create-bot` already saved them, and logs in. The session is kept in `~/.config/inugram`. Elsewhere, such as in CI, set `INU_API_ID`, `INU_API_HASH` and
+the first run asks for an `api_id` and `api_hash` from <https://my.telegram.org>, unless
+`@mtcute/create-bot` already saved them, and logs in. the session is kept in `~/.config/inugram`. elsewhere, such as in CI, set `INU_API_ID`, `INU_API_HASH` and
 `INU_SESSION`, the contents of `~/.config/inugram/publish.session`.
 
-## Developer mode
+## developer mode
 
 `inu dev` connects to the app over `adb`:
 
-- Run the app and enable developer mode in Settings > Plugins. Dev installs skip the permission sheet.
-- The default package is `desu.inugram`. Use `--app desu.inugram.beta` for debug builds.
-- Use `-s <serial>` to select a device when several are connected.
+- run the app and enable developer mode in Settings > Plugins. dev installs skip the permission sheet.
+- the default package is `desu.inugram`. use `--app desu.inugram.beta` for debug builds.
+- use `-s <serial>` to select a device when several are connected.
 
-## Typechecking
+## typechecking
 
-The scaffolded project runs `tsc --noEmit` over `src`. The api is declared by
+the scaffolded project runs `tsc --noEmit` over `src`. the api is declared by
 `@inugram/plugin-types`, which the template's `tsconfig.json` extends; `inu.config.ts` is not in
 that project, because it is node code rather than plugin code.
 
-## License
+## license
 
-This CLI is licensed under MIT
+this CLI is licensed under MIT

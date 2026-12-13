@@ -10,12 +10,11 @@ import org.telegram.ui.Components.Switch
 
 internal class PythonGrantRow(context: Context) : FrameLayout(context) {
     private val grant = GrantRowView(context).also {
-        it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom)
+        it.setPaddingRelative(it.paddingStart, it.paddingTop, AndroidUtilities.dp(70f), it.paddingBottom)
     }
     private val toggle = Switch(context).apply {
         setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite)
         isClickable = false
-        visibility = android.view.View.GONE
     }
 
     init {

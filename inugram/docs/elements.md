@@ -1,9 +1,9 @@
 # UI elements
 
-A visual reference of the elements described in [ui.md](ui.md). Snippets omit the surrounding
+A visual reference of the elements described in [ui.md](ui.md). snippets omit the surrounding
 `inu.ui.settingsPage({ items: () => [...] })`; `noop` is `() => {}`.
 
-## Header and separator
+## header and separator
 
 ```ts
 inu.ui.header('Header'),
@@ -18,7 +18,7 @@ inu.ui.separator('Separator with a footer text, which can span several lines whe
 
 A `separator()` without text is just a gap between sections.
 
-## Button
+## button
 
 ```ts
 inu.ui.button({ text: 'Plain button', onClick: noop }),
@@ -37,7 +37,7 @@ inu.ui.button({
 
 ![Buttons](elements/buttons.webp)
 
-## Check
+## check
 
 ```ts
 inu.ui.check({ text: 'Enabled', checked: true, onChange: noop }),
@@ -56,9 +56,9 @@ inu.ui.check({
 
 ![Checks](elements/checks.webp)
 
-## Select
+## select
 
-The selected item is shown as the row's value:
+the selected item is shown as the row's value:
 
 ```ts
 inu.ui.select({
@@ -83,15 +83,15 @@ inu.ui.select({
 
 ![Selects](elements/selects.webp)
 
-Plain items open a popup menu next to the row:
+plain items open a popup menu next to the row:
 
 ![Select popup](elements/select_popup.webp)
 
-Items with subtitles (or `dialog: true`) open a dialog instead:
+items with subtitles (or `dialog: true`) open a dialog instead:
 
 ![Select dialog](elements/select_dialog.webp)
 
-## Slider
+## slider
 
 ```ts
 inu.ui.slider({ text: 'Text size', min: 10, max: 30, step: 1, value: 14, default: 16, onChange: noop }),
@@ -101,7 +101,7 @@ inu.ui.slider({ min: 0, max: 100, step: 5, value: 60, label: v => `${v}%`, onCha
 
 ![Sliders](elements/sliders.webp)
 
-## Bottom button
+## bottom button
 
 ```ts
 inu.ui.settingsPage({
@@ -117,7 +117,7 @@ inu.ui.settingsPage({
 
 ![Bottom button](elements/bottom_button.webp)
 
-## Menu
+## menu
 
 ```ts
 inu.ui.button({
@@ -133,9 +133,9 @@ inu.ui.button({
 
 ![Menu](elements/menu.webp)
 
-If any item has `checked` (even `false`), every row gets a checkmark column.
+if any item has `checked` (even `false`), every row gets a checkmark column.
 
-## Icons
+## icons
 
 ```ts
 inu.ui.button({ text: "common('bookmark')", icon: inu.icons.common('bookmark'), onClick: noop }),
@@ -146,7 +146,7 @@ inu.ui.button({ text: "resourceIcon('msg_message')", icon: inu.android.resourceI
 
 ![Icons](elements/icons.webp)
 
-## Dialog
+## dialog
 
 ```ts
 inu.ui.dialog({
@@ -160,7 +160,7 @@ inu.ui.dialog({
 
 ![Dialog](elements/dialog.webp)
 
-## Chooser
+## chooser
 
 ```ts
 inu.ui.chooser({
@@ -178,7 +178,7 @@ inu.ui.chooser({ title: 'Pick sizes', items: ['Small', 'Medium', 'Large'], selec
 
 ![Multiple chooser](elements/chooser_multi.webp)
 
-## Prompt
+## prompt
 
 ```ts
 inu.ui.prompt({ title: 'Rename', hint: 'Name', value: 'dog' })
@@ -186,7 +186,7 @@ inu.ui.prompt({ title: 'Rename', hint: 'Name', value: 'dog' })
 
 ![Prompt](elements/prompt.webp)
 
-## Bulletin
+## bulletin
 
 ```ts
 inu.ui.bulletin({

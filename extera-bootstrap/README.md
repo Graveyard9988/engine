@@ -1,7 +1,7 @@
 # exteraGram ARM64 bootstrap
 
-The app opens a fresh, verified staging directory in private storage. A dedicated class loader owns the Python provider, Chaquopy and this platform adapter. The adapter verifies the Chaquopy asset inventory, loads the Python libraries and starts Python 3.11 using the staged files.
+the app opens a fresh, verified staging directory in private storage. A dedicated class loader owns the Python provider, Chaquopy and this platform adapter. the adapter verifies the Chaquopy asset inventory, loads the Python libraries and starts Python 3.11 using the staged files.
 
-`assemble.py` compiles the adapter, replaces the precompiled importer inside `bootstrap.imy` with the pack-aware source, adds its license and recalculates the hashes. The base importer comes from the [pinned Chaquopy fork](https://github.com/exteraless/chaquopy/tree/eab341a401913ac50254ff20e9efeebeaae872ef).
+`assemble.py` compiles the adapter, replaces the precompiled importer inside `bootstrap.imy` with the pack-aware source, adds its license and recalculates the hashes. the base importer comes from the [pinned Chaquopy fork](https://github.com/exteraless/chaquopy/tree/eab341a401913ac50254ff20e9efeebeaae872ef).
 
 `test_pack_assets.py` exercises the importer with temporary archives. `PackRuntimeFilesTest.java` validates inventory, paths and required files. Android startup still needs a device test.

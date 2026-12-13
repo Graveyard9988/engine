@@ -1,82 +1,82 @@
-# Porting Python plugins to Inugram
+# porting Python plugins to Inugram
 
-A port is a rewrite against a different, higher-level API, not a transliteration. The source
-plugins reach into app internals because their host offers little else. Inugram usually offers a
-typed, granted, thread-safe API for the same thing. The usual outcome is a fraction of the
+A port is a rewrite against a different, higher-level API, not a transliteration. the source
+plugins reach into app internals because their host offers little else. inugram usually offers a
+typed, granted, thread-safe API for the same thing. the usual outcome is a fraction of the
 original's code with fewer and narrower grants.
 
-Contract: the `@inugram/plugin-types` typings, `common.d.ts` plus `android.*.d.ts` and
+contract: the `@inugram/plugin-types` typings, `common.d.ts` plus `android.*.d.ts` and
 `canvas.d.ts` (`node_modules/@inugram/plugin-types/` in a plugin project, `inugram/types/` in the
-engine repo). Concepts and quirks: the plugin docs (`inugram/docs/*.md` in the engine repo, or
-https://github.com/entinyGram/engine/tree/main/inugram/docs). Read the docs for every API area the port
-touches before writing code. The typings tag each API with `@needs-grant` and `**Limits:**`.
+engine repo). concepts and quirks: the plugin docs (`inugram/docs/*.md` in the engine repo, or
+https://github.com/entinyGram/engine/tree/main/inugram/docs). read the docs for every API area the port
+touches before writing code. the typings tag each API with `@needs-grant` and `**Limits:**`.
 
-## 1. Understand before writing
+## 1. understand before writing
 
-1. Read the whole original. List each user-visible behavior and each setting. Ignore its
+1. read the whole original. list each user-visible behavior and each setting. ignore its
    implementation for now.
-2. Audit it. Do not port, and report to the user, anything not needed for the advertised feature:
+2. audit it. do not port, and report to the user, anything not needed for the advertised feature:
    joining/subscribing to channels, sending data to hosts unrelated to the feature, self-update or
    "check min version" logic, telemetry, `exec`/`marshal`/`zlib`/base64 blobs of code, embedded DEX
-   payloads. An embedded DEX without source is a blocker: ask the user, do not ship it.
-3. Check Inugram already does it: `FEATURES.md` in the engine repo, stock settings (including Lite Mode), and
-   built-in plugin APIs (e.g. translation providers). If it does, say so instead of porting.
-4. Split. A source plugin bundling several unrelated tweaks behind toggles becomes several small
-   plugins, one feature each, no enable/disable toggles (the plugin list is the toggle). Propose
-   the split before writing. Each gets only the grants it needs.
-5. The API is a work in progress - if while porting you find a missing feature, instead of trying to hack around it,
+   payloads. an embedded DEX without source is a blocker: ask the user, do not ship it.
+3. check Inugram already does it: `FEATURES.md` in the engine repo, stock settings (including Lite Mode), and
+   built-in plugin APIs (e.g. translation providers). if it does, say so instead of porting.
+4. split. A source plugin bundling several unrelated tweaks behind toggles becomes several small
+   plugins, one feature each, no enable/disable toggles (the plugin list is the toggle). propose
+   the split before writing. each gets only the grants it needs.
+5. the API is a work in progress - if while porting you find a missing feature, instead of trying to hack around it,
    tell the user about that so that they can reach out to Inugram devs.
 
-## 2. Pick the highest API that works
+## 2. pick the highest API that works
 
-Go down this list and stop at the first rung that covers the behavior:
+go down this list and stop at the first rung that covers the behavior:
 
-1. **Data and events**: `onNewMessage`/`onMessageEdited`/`onMessageDeleted`, `onUpdate`,
-   `interceptSendMessage`, `interceptRpc`, `interceptUpdate`. Most "hide X", "block ads",
-   "change what is sent", "auto-do Y on message" plugins are one interceptor. Rewriting the
+1. **data and events**: `onNewMessage`/`onMessageEdited`/`onMessageDeleted`, `onUpdate`,
+   `interceptSendMessage`, `interceptRpc`, `interceptUpdate`. most "hide X", "block ads",
+   "change what is sent", "auto-do Y on message" plugins are one interceptor. rewriting the
    server's answer beats hooking every UI place that shows it.
-2. **Account API**: `account.sendMessage`/`sendMedia`/`editMessage`/`setReaction`/`readHistory`,
-   `getUser`/`getChat`/`getMessagesCached`/`iterHistory` etc. Then `invokeRpc` scoped per
+2. **account API**: `account.sendMessage`/`sendMedia`/`editMessage`/`setReaction`/`readHistory`,
+   `getUser`/`getChat`/`getMessagesCached`/`iterHistory` etc. then `invokeRpc` scoped per
    method for anything not covered.
-3. **Declarative UI**: `inu.ui.settingsPage`, `register{Global,Chat,Message,Profile}Action`,
+3. **declarative UI**: `inu.ui.settingsPage`, `register{Global,Chat,Message,Profile}Action`,
    `bulletin`, `dialog`, `chooser`, `prompt`, `selectPeers`, `openPage`, `openChatHistory`,
    `getCurrentScreen`/`onScreenChanged`, `inu.icons.*`.
-4. **Web-like I/O**: `fetch` (scoped to hosts), `localStorage`, `inu.fs`, `inu.canvas`,
+4. **web-like I/O**: `fetch` (scoped to hosts), `localStorage`, `inu.fs`, `inu.canvas`,
    `inu.clipboard`, `inu.openUrl`.
 5. **`unsafe.jvm`**: reflection, `inu.jvm.defineClass` for interfaces/subclasses/listeners,
    `inu.android.nativeView` for custom views.
 6. **`unsafe.xposed`**: method hooks, only when the behavior lives purely in app code with no
    data-layer seam (layout, drawing, animations, stock UI logic).
-7. **`inu.jvm.loadDex`**: effectively never. Use `defineClass` with routine bodies instead.
+7. **`inu.jvm.loadDex`**: effectively never. use `defineClass` with routine bodies instead.
 
-Every `unsafe.*` grant is shown to the user as dangerous. Mixing rungs is fine: a UI tweak can be
+every `unsafe.*` grant is shown to the user as dangerous. mixing rungs is fine: a UI tweak can be
 an xposed hook while its settings are a plain `settingsPage`.
 
 ## 3. API map
 
-Source API on the left, the recommended Inugram equivalent on the right. "Avoid" rows name the
-mechanical equivalent only so it is recognized; use the recommended one instead. Exact signatures
+source API on the left, the recommended Inugram equivalent on the right. "Avoid" rows name the
+mechanical equivalent only so it is recognized; use the recommended one instead. exact signatures
 are in the typings.
 
-### Plugin metadata and lifecycle (`base_plugin.BasePlugin`)
+### plugin metadata and lifecycle (`base_plugin.BasePlugin`)
 
-| Source | Inugram |
+| source | Inugram |
 | --- | --- |
 | `__id__` | manifest `id`, only if the user wants one; reverse-domain recommended |
 | `__name__`, `__version__`, `__description__` | manifest `name`, `version`, `description` (`{ en, ru }` when the original is bilingual) |
 | `__author__` | manifest `author`: `'<original> (original), <porter> (Inugram port)'` |
 | `__icon__ = "Set/3"` | manifest `icon: 'tg://addstickers?set=Set&idx=3'` |
 | `__min_version__`, `__app_version__`, update checkers | drop |
-| `on_plugin_load()` | top-level code. Register interceptors first (startup waits up to 500 ms for them). No top-level `await`: wrap async start-up in a function |
+| `on_plugin_load()` | top-level code. register interceptors first (startup waits up to 500 ms for them). no top-level `await`: wrap async start-up in a function |
 | `on_plugin_unload()` | usually nothing: every registration, timer, page and hook is released on unload. `inu.onUnload` only for state left in the app's Java objects |
 | `unhook_method(h)`, `remove_menu_item(id)`, `remove_hook(name)` | call the `Disposer` the registration returned |
 | `on_app_event(AppEvent.START / STOP / RESUME / PAUSE)` | `inu.onAppVisibilityChange`, modes `'foreground'` / `'background'`, `'resumed'` / `'paused'` respectively |
-| `self.log(...)`, `android_utils.log(...)` | `console.log` / `console.warn` / `console.error`. Keep only what helps debugging |
-| `try/except` + `traceback.format_exc()` around everything | drop. Uncaught errors are logged; `.catch` floating promises |
+| `self.log(...)`, `android_utils.log(...)` | `console.log` / `console.warn` / `console.error`. keep only what helps debugging |
+| `try/except` + `traceback.format_exc()` around everything | drop. uncaught errors are logged; `.catch` floating promises |
 
-### Settings (`get_setting`, `set_setting`, `create_settings`, `ui.settings`)
+### settings (`get_setting`, `set_setting`, `create_settings`, `ui.settings`)
 
-| Source | Inugram |
+| source | Inugram |
 | --- | --- |
 | `get_setting(key, default)` / `set_setting(key, value)` | `localStorage` with a `DEFAULTS` object, one JSON value per key (see `in-app-notifications.ts`) |
 | `create_settings()` returning rows | `inu.ui.settingsPage({ title, items: () => [...] })` + `inu.registerSettings(page)` |
@@ -91,20 +91,20 @@ are in the typings.
 | conditional rows (`if self.get_setting(...)`) | same `if` inside `items()`; give dynamic rows explicit `id`s |
 | `icon="msg_settings"` (an `R.drawable` name) | `inu.android.resourceIcon('msg_settings')`, or `inu.icons.common(...)` when one fits, but prefer common icons |
 
-### Messages and requests (`client_utils`, send/request/update hooks)
+### messages and requests (`client_utils`, send/request/update hooks)
 
-| Source | Inugram |
+| source | Inugram |
 | --- | --- |
 | `add_on_send_message_hook()` + `on_send_message_hook(account, params)` | `inu.interceptSendMessage(filter, ({ message, account }) => ...)` (needs `interceptSendMessage`) |
 | `if not params.message.startswith('.cmd'): return HookResult()` | `{ text: /^\.cmd\b/ }` filter: non-matching sends never reach JS |
-| `params.message`, `params.entities`, `params.caption` | `message.text` (a `TextWithEntities`; assign a string or `md`/`html` result). The caption is `message.text` too |
+| `params.message`, `params.entities`, `params.caption` | `message.text` (a `TextWithEntities`; assign a string or `md`/`html` result). the caption is `message.text` too |
 | `params.peer` | `message.peer` (marked id) |
 | `params.replyToMsg`, `params.replyToTopMsg`, `params.replyQuote` | `message.reply`, `message.topicId` |
 | `params.photo`, `params.document` | `message.media` (`LocalMedia` / `InputMedia`), `account.createLocalMedia` |
 | `params.scheduleDate`, `params.notify` | `message.scheduleDate`, `message.silent` |
 | `HookResult(strategy=MODIFY / MODIFY_FINAL, params=params)` | mutate `message`, return `'send'` |
 | `HookResult()` / `HookStrategy.DEFAULT` | return `'send'` without changes |
-| `HookStrategy.CANCEL` + `run_on_queue(work)` + `send_message(...)` later | async middleware: `await` the work, edit `message`, return `'send'` (60 s budget, `context.signal`). Avoid drop-and-resend |
+| `HookStrategy.CANCEL` + `run_on_queue(work)` + `send_message(...)` later | async middleware: `await` the work, edit `message`, return `'send'` (60 s budget, `context.signal`). avoid drop-and-resend |
 | `HookStrategy.CANCEL` with nothing to send (local-only command) | return `'drop'` |
 | `pre_request_hook('TL_messages_getHistory', account, request)` | `inu.interceptRpc('messages.getHistory', (ctx, next) => ...)`, edit `ctx.request` (`interceptRpc(messages.getHistory)`) |
 | `post_request_hook(name, account, response, error)` | same middleware: `const res = await next()`, edit or replace `res`; an error rejects `next()` as `inu.RpcError` |
@@ -133,7 +133,7 @@ are in the typings.
 
 ### UI (`add_menu_item`, `ui.bulletin`, `ui.alert`, fragments)
 
-| Source | Inugram |
+| source | Inugram |
 | --- | --- |
 | `add_menu_item(MenuItemData(menu_type=MenuItemType.DRAWER_MENU, ...))` | `inu.registerGlobalAction({ id, text, icon, callback })` |
 | `MenuItemType.CHAT_ACTION_MENU` | `inu.registerChatAction` (`ctx.dialogId`, `ctx.topicId`, `ctx.account`) |
@@ -163,11 +163,11 @@ are in the typings.
 | `R.drawable.x` | `inu.android.resourceIcon('x')` |
 | `OnClickListener(fn)` on a settings or menu row | the row's `onClick` / `callback` |
 
-### Threads, I/O, Python libraries
+### threads, I/O, Python libraries
 
-| Source | Inugram |
+| source | Inugram |
 | --- | --- |
-| `run_on_ui_thread(fn)`, `run_on_queue(fn, PLUGINS_QUEUE / GLOBAL_QUEUE)`, `threading.Thread` | not needed: high-level APIs hop threads themselves. Use `async`/`await`; split long loops with `await` (2 s per turn) |
+| `run_on_ui_thread(fn)`, `run_on_queue(fn, PLUGINS_QUEUE / GLOBAL_QUEUE)`, `threading.Thread` | not needed: high-level APIs hop threads themselves. use `async`/`await`; split long loops with `await` (2 s per turn) |
 | `time.sleep(n)` | `await new Promise(r => setTimeout(r, n * 1000))` |
 | `threading.Timer`, polling loops | `setTimeout` / `setInterval` (throttled in background) |
 | `requests.get/post(...)`, `urllib` | `fetch(url, { timeout })` with `fetch(host)` grant per host |
@@ -179,13 +179,13 @@ are in the typings.
 | `PIL.Image`, `ImageDraw`, `ImageFont`, `ImageSequence` | `inu.canvas` (`create`, `decode`, `decodeAnimation`, `loadFont`, `createEncoder`, `convertToBlob`) |
 | `android.graphics.Bitmap` / `Canvas` via reflection for image work | `inu.canvas` |
 | `MediaMetadataRetriever` for frames/size | `LocalMedia.width/height/duration`, `inu.canvas.decodeAnimation` |
-| bundled pure-Python libs | an npm package bundled by the CLI (no DOM/Node APIs), or a few lines of TS. Ask before adding a dependency |
+| bundled pure-Python libs | an npm package bundled by the CLI (no DOM/Node APIs), or a few lines of TS. ask before adding a dependency |
 
 ### JVM and hooking (`hook_utils`, `java`, xposed)
 
-Almost all of the below need `unsafe.jvm` (and some additionally need `unsafe.xposed`).
+almost all of the below need `unsafe.jvm` (and some additionally need `unsafe.xposed`).
 
-| Source | Inugram |
+| source | Inugram |
 | --- | --- |
 | `find_class('a.b.C')`, `jclass('a.b.C')`, `from org.telegram... import C` | `inu.jvm.cls('a.b.C')`; nested `a.b.C$D` |
 | `C.staticMethod(x)`, `C.FIELD` | `C.callStatic('staticMethod', x)`, `C.getStaticField('FIELD')` |
@@ -198,7 +198,7 @@ Almost all of the below need `unsafe.jvm` (and some additionally need `unsafe.xp
 | `dynamic_proxy(Runnable)` | `inu.jvm.routine(...)` (always runs) or `inu.jvm.runnable(fn)` (rare, needs plugin APIs) |
 | `dynamic_proxy(SomeInterface)` / listener classes | `inu.jvm.defineClass({ interfaces: [I], methods: { ... } })`; routine bodies when called often or off-thread |
 | Python subclass of a Java class | `defineClass({ superclass, methods, constructors })`, `inu.jvm.getSuper(this)` |
-| `InMemoryDexClassLoader` / `DexClassLoader` with a bundled DEX | `defineClass` + routines. Never `inu.jvm.loadDex` without the user's sign-off; an opaque payload is a blocker |
+| `InMemoryDexClassLoader` / `DexClassLoader` with a bundled DEX | `defineClass` + routines. never `inu.jvm.loadDex` without the user's sign-off; an opaque payload is a blocker |
 | `self.hook_method(m, MethodHook)` with `before_hooked_method` / `after_hooked_method` | `inu.xposed.hookMethod(m, { before, after })` (`unsafe.xposed` + `unsafe.jvm`) |
 | `MethodReplacement.replace_hooked_method` / `XC_MethodReplacement` | `before` calling `ctx.setReturnValue(v)` |
 | `param.args[i] = v`, `param.thisObject`, `param.getResult()`, `param.setResult(v)` | `ctx.args[i] = v`, `ctx.thisObject`, `ctx.returnValue`, `ctx.setReturnValue(v)` |
@@ -208,46 +208,46 @@ Almost all of the below need `unsafe.jvm` (and some additionally need `unsafe.xp
 | `self.hook_all_constructors(C, hook)` | `inu.xposed.hookAllConstructors(C, hook)` |
 | `priority=...` | none; hooks chain in registration / plugin order |
 | `@hook_filters(HookFilter.ArgumentNotNull(0), HookFilter.Condition(...))` | `filter: inu.jvm.routine((a0) => a0 !== null && ...)` gating a JS hook, or the check inside a routine hook |
-| hook on a hot path (bind, measure, layout, draw, per-message) in Python | `inu.xposed.routine((ctx) => ...)`. Never a plain JS hook there |
+| hook on a hot path (bind, measure, layout, draw, per-message) in Python | `inu.xposed.routine((ctx) => ...)`. never a plain JS hook there |
 | `layout_hook`, `XposedHook` helper decorators | plain `hookMethod` / `hookAllOverloads` with routine phases |
-| `PluginsController` / host plugin internals, the source client's own `*Config` classes and packages | do not exist. Find the stock Telegram equivalent or drop the feature |
+| `PluginsController` / host plugin internals, the source client's own `*Config` classes and packages | do not exist. find the stock Telegram equivalent or drop the feature |
 
-## 4. When JVM or xposed is unavoidable
+## 4. when JVM or xposed is unavoidable
 
-- Verify every class, method, field and descriptor against the app's sources: `rg` in
+- verify every class, method, field and descriptor against the app's sources: `rg` in
   `worktree/TMessagesProj/src/main/java` inside the engine repo, otherwise the stock
-  Telegram Android sources or a jadx decompile of the Inugram APK. The source client is a different fork; names drift. Pin overloads with Dalvik
+  Telegram Android sources or a jadx decompile of the Inugram APK. the source client is a different fork; names drift. pin overloads with Dalvik
   descriptors (`'areTabsEnabled(Lorg/telegram/tgnet/TLRPC$Chat;)Z'`).
-- Hook as close to the data as possible: one controller/model method beats many view methods.
-- Hot path (binding, layout, drawing, per-message, per-list-item) or must-always-apply logic:
-  `inu.xposed.routine` / `inu.jvm.routine`. Read `routines.md` for the subset (no closures,
+- hook as close to the data as possible: one controller/model method beats many view methods.
+- hot path (binding, layout, drawing, per-message, per-list-item) or must-always-apply logic:
+  `inu.xposed.routine` / `inu.jvm.routine`. read `routines.md` for the subset (no closures,
   `===` only, Java members, captures are snapshots, 250 ms).
-- Rare hook that needs plugin APIs: routine `filter` + JS `before`/`after`.
-- Plain JS hooks only for rare calls off hot paths.
+- rare hook that needs plugin APIs: routine `filter` + JS `before`/`after`.
+- plain JS hooks only for rare calls off hot paths.
 - `defineClass` bodies called often or off the plugin thread: routine bodies.
-- Read constants once outside routines (`const X = Cls.getStaticField('X')`) and capture them.
-- Do not port defensive `try/except` around every reflection call. Hook phase errors are already
+- read constants once outside routines (`const X = Cls.getStaticField('X')`) and capture them.
+- do not port defensive `try/except` around every reflection call. hook phase errors are already
   logged and skipped; keep a `try` only where a failure is expected and must not stop the rest.
-- Reach out! In many cases an awkward xposed hook is best battled with a proper high-level API
+- reach out! in many cases an awkward xposed hook is best battled with a proper high-level API
 
-## 5. Writing the code
+## 5. writing the code
 
-- Less code. Drop the source's boilerplate: logging wrappers, `traceback` dumps, UI-thread
+- less code. drop the source's boilerplate: logging wrappers, `traceback` dumps, UI-thread
   juggling, manual listener bookkeeping, version gates, dead settings.
-- Keep behavior and defaults the user sees. Where the port must differ (an API cannot read
+- keep behavior and defaults the user sees. where the port must differ (an API cannot read
   something, a setting makes no sense here), note it in a short comment and in the report.
-- No enable/disable switch for the whole plugin.
-- Localization: only if the original had it. Pick by `inu.info().language`; keep the original
+- no enable/disable switch for the whole plugin.
+- localization: only if the original had it. pick by `inu.info().language`; keep the original
   strings.
-- Narrowest grants: scoped `account.read(...)`/`account.write(...)`, `fetch(host)`,
-  `invokeRpc(method)`, `interceptRpc(method)`, `onUpdate(type)`. Use the `interceptSendMessage`
+- narrowest grants: scoped `account.read(...)`/`account.write(...)`, `fetch(host)`,
+  `invokeRpc(method)`, `interceptRpc(method)`, `onUpdate(type)`. use the `interceptSendMessage`
   filter so non-matching sends never enter JS.
-- Attach `.catch` to every promise not awaited; an unhandled rejection disables the plugin.
-- Do not keep TL views or interceptor contexts past the call; copy fields out.
-- No `minify`.
+- attach `.catch` to every promise not awaited; an unhandled rejection disables the plugin.
+- do not keep TL views or interceptor contexts past the call; copy fields out.
+- no `minify`.
 
-## 7. Report
+## 7. report
 
-Short: what the port does, the grants and why each is needed, what was split out, what was
+short: what the port does, the grants and why each is needed, what was split out, what was
 dropped or changed versus the original and why, anything from the audit, and anything that needs
 on-device checking (hooks especially).

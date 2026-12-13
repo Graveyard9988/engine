@@ -1,13 +1,13 @@
-# Grants
+# grants
 
-A grant is a permission a plugin declares in its manifest. The user sees the list before
-installing, and the plugin gets exactly that. There is no runtime permission prompt: a plugin
+A grant is a permission a plugin declares in its manifest. the user sees the list before
+installing, and the plugin gets exactly that. there is no runtime permission prompt: a plugin
 cannot ask for more later, only ship an update that asks for more, which the user must approve.
 
-Each API's typings name the grant it needs with a `@needs-grant` JSDOC tag. Everything without that
+each API's typings name the grant it needs with a `@needs-grant` JSDOC tag. everything without that
 tag, such as `localStorage`, timers or `inu.account()` itself, needs no grant.
 
-## Syntax
+## syntax
 
 ```ts
 grants: [
@@ -21,13 +21,13 @@ grants: [
 
 A grant is a name, optionally followed by scopes in parentheses, separated by commas.
 
-The same name may appear more than once; the scopes add up. A grant without scopes covers every scope.
+the same name may appear more than once; the scopes add up. A grant without scopes covers every scope.
 
-## Scope kinds
+## scope kinds
 
-The catalogue (`grants.json`) says which kind of scope each grant takes:
+the catalogue (`grants.json`) says which kind of scope each grant takes:
 
-| Kind | Grants | A scope is | Matching |
+| kind | Grants | A scope is | Matching |
 | --- | --- | --- | --- |
 | none | `clipboard.*`, `openUrl`, `interceptSendMessage`, `filterMessages`, `takeout`, `unsafe.*`, ... | n/a | |
 | list | `account.read`, `account.write` | pre-defined list of scopes | exact |
@@ -39,36 +39,36 @@ The catalogue (`grants.json`) says which kind of scope each grant takes:
 `onUpdate` also accepts `new_message`, `edit_message` and `delete_message`, which map to
 higher-level `inu.onNewMessage`, `inu.onMessageEdited` and `inu.onMessageDeleted` respectively
 
-## How checks work
+## how checks work
 
-- **Checks fail closed.** A call your grants do not cover throws or rejects with
+- **checks fail closed.** A call your grants do not cover throws or rejects with
   `inu.PluginError` code `not-granted`. `error.grant` holds the exact token to add to your
   manifest.
-- **Namespaces exist without their grant.** Without `fs` or `unsafe.fs`, reading any member of
-  `inu.fs` throws `not-granted`. The same holds for `inu.jvm` without `unsafe.jvm`, and
+- **namespaces exist without their grant.** Without `fs` or `unsafe.fs`, reading any member of
+  `inu.fs` throws `not-granted`. the same holds for `inu.jvm` without `unsafe.jvm`, and
   `inu.xposed` without `unsafe.xposed`.
 - **`unsafe.xposed` also needs `unsafe.jvm`.** Hooks work in terms of JVM handles.
-- **An unknown grant name is ignored.** The app installs the plugin and the name gives no access.
-  This keeps a plugin written for a newer app installable on an older one. `inu check` warns
+- **an unknown grant name is ignored.** The app installs the plugin and the name gives no access.
+  this keeps a plugin written for a newer app installable on an older one. `inu check` warns
   about it, because a typo silently costs you the API.
-- **An unknown or malformed scope is refused.** A known grant with a bad scope, such as
+- **an unknown or malformed scope is refused.** A known grant with a bad scope, such as
   `account.read(peer)` or `fetch(foo)`, blocks installation. A typo there would otherwise narrow
   the grant to nothing. `inu check` reports the same errors the app would.
 
-## Takeover protection
+## takeover protection
 
-To prevent account takeover, some of the APIs are protected by a "takeover filter".
-You can read more about it in [telegram.md](telegram.md).
+to prevent account takeover, some of the APIs are protected by a "takeover filter".
+you can read more about it in [telegram.md](telegram.md).
 
-`unsafe.disableApiFiltering` lifts the takeover filter. It is marked dangerous, and it exists for
+`unsafe.disableApiFiltering` lifts the takeover filter. it is marked dangerous, and it exists for
 plugins whose whole purpose is account management.
 
-## The `unsafe.*` grants
+## the `unsafe.*` grants
 
-Some grants are "unsafe", because granting them is a potential security risk, as they bypas any
+some grants are "unsafe", because granting them is a potential security risk, as they bypas any
 JS sandboxing:
 
-| Grant | Gives |
+| grant | Gives |
 | --- | --- |
 | `unsafe.jvm` | access to `inu.jvm`, i.e. [Java reflection](jvm.md) |
 | `unsafe.xposed` | access to `inu.xposed`, i.e. [xposed-style hooking](xposed.md), requires `unsafe.jvm` |

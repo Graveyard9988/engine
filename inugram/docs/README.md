@@ -1,50 +1,50 @@
-# Inugram plugin docs
+# inugram plugin docs
 
-Inugram supports plugins. A plugin is a JavaScript file that extends the app's functionality in some way. Under the hood, plugins run under QuickJS runtime.
+inugram supports plugins. A plugin is a JavaScript file that extends the app's functionality in some way. under the hood, plugins run under QuickJS runtime.
 
-To make plugins a bit safer to use, plugins are required to request for permissions ("grants") explicitly
+to make plugins a bit safer to use, plugins are required to request for permissions ("grants") explicitly
 before they can use most of the APIs.
 
-These docs explain the concepts, the reasons behind them and the quirks.
-For exact signatures, read the typings in `@inugram/plugin-types`.
+these docs explain the concepts, the reasons behind them and the quirks.
+for exact signatures, read the typings in `@inugram/plugin-types`.
 
-## Stability
+## stability
 
-Plugins in Inugram are **experimental** as a whole,
+plugins in Inugram are **experimental** as a whole,
 and can be considered as a *developer preview* more than
-anything else. Bugs, crashes, and potentially even exploits are all to be expected.
+anything else. bugs, crashes, and potentially even exploits are all to be expected.
 
-**Do not** rely on them for mission-critical tasks,
+**do not** rely on them for mission-critical tasks,
 and leave the plugin engines disabled when you aren't using them.
 
 ### API stability
 
 APIs marked `@experimental` in the typings may change signatures or documented behavior, or be removed, between releases.
-Breaking changes will be called out in release notes, and plugins using these APIs may need updates.
+breaking changes will be called out in release notes, and plugins using these APIs may need updates.
 
-It doesn't mean you shouldn't use them (in fact, we
+it doesn't mean you shouldn't use them (in fact, we
 actively encourage you to do so!), just beware that your
 plugin may break with future updates.
 
-Inugram API stability does not freeze Telegram's internals: Java classes/methods can
+inugram API stability does not freeze Telegram's internals: Java classes/methods can
 change with upstream updates, as well as the TL schema.
 
 
-## Porting Python (Exteragram) plugins with AI
+## porting Python (Exteragram) plugins with AI
 
-If you have a Python `.plugin` written for Exteragram, and want to port it to Inugram, there's an agent skill for that: `inugram-plugin-port`.
+if you have a Python `.plugin` written for Exteragram, and want to port it to Inugram, there's an agent skill for that: `inugram-plugin-port`.
 
-For the porting workflow and API mapping, see [python-plugin-porting.md](python-plugin-porting.md).
+for the porting workflow and API mapping, see [python-plugin-porting.md](python-plugin-porting.md).
 
-It maps the Python plugin APIs to their Inugram equivalents, and nudges the agent towards small single-purpose plugins, high-level APIs and data interception instead of a line-by-line translation full of JVM reflection and xposed hooks.
+it maps the Python plugin APIs to their Inugram equivalents, and nudges the agent towards small single-purpose plugins, high-level APIs and data interception instead of a line-by-line translation full of JVM reflection and xposed hooks.
 
-Install it into your plugin project with the [skills.sh](https://skills.sh) CLI:
+install it into your plugin project with the [skills.sh](https://skills.sh) CLI:
 
 ```bash
 npx skills add teidesu/inugram --skill inugram-plugin-port
 ```
 
-The skill only gets you a first draft. Review the result and test it on a device before publishing.
+the skill only gets you a first draft. review the result and test it on a device before publishing.
 
 ## TOC
 

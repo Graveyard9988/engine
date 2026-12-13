@@ -1,6 +1,6 @@
-# Routines
+# routines
 
-The routine APIs and their source-language semantics are [experimental](README.md#api-stability).
+the routine APIs and their source-language semantics are [experimental](README.md#api-stability).
 
 A routine is a small function, written in a subset of JS, that runs **on the Java thread that
 calls it, without entering the JS engine**.
@@ -8,8 +8,8 @@ calls it, without entering the JS engine**.
 `@inugram/cli` compiles it to bytecode when you build the plugin,
 and the app runs that bytecode directly against Java objects.
 
-> Note: since the CLI compiles routines, you generally can't use them without using the CLI.
-> You *can* write the IR yourself, but it is not recommended as it is internal and not stable.
+> note: since the CLI compiles routines, you generally can't use them without using the CLI.
+> you *can* write the IR yourself, but it is not recommended as it is internal and not stable.
 
 ```ts
 const isNumeric = inu.jvm.routine((s) => {
@@ -17,50 +17,50 @@ const isNumeric = inu.jvm.routine((s) => {
 })
 ```
 
-Routines need `unsafe.jvm` (and `unsafe.xposed` for hook routines) grants.
+routines need `unsafe.jvm` (and `unsafe.xposed` for hook routines) grants.
 
-## Why routines exist
+## why routines exist
 
-Long story short - because JS is single-threaded, and because JNI is slow.
+long story short - because JS is single-threaded, and because JNI is slow.
 
-Your plugin's JS runs in one engine, owned by one thread, but Java (well, ART) is multi-threaded,
+your plugin's JS runs in one engine, owned by one thread, but Java (well, ART) is multi-threaded,
 and thus can ask your code to run at any point in time, on any thread.
 
-This is explained better in [engine.md](./engine.md#threads), but what that means for the interop
-is that the calling thread needs to borrow your engine. And to do that, it has to wait for
+this is explained better in [engine.md](./engine.md#threads), but what that means for the interop
+is that the calling thread needs to borrow your engine. and to do that, it has to wait for
 any pending work on the plugin thread to finish.
 
-And the second problem is that JNI is slow. Well, it's not *that* slow, but every crossing
+and the second problem is that JNI is slow. well, it's not *that* slow, but every crossing
 requires us to a) marshal all the data, b) forward everything to the ART (or back), c) unmarshal it to process.
-When done a bunch of times in a row, it can become a bottleneck.
+when done a bunch of times in a row, it can become a bottleneck.
 
-And since a routine is compiled to bytecode interpreted by the app directly, it avoids all that JNI overhead.
-However, since it's interpreted (and beyond that, interpreted **in ART**) it *is* slower than just running
+and since a routine is compiled to bytecode interpreted by the app directly, it avoids all that JNI overhead.
+however, since it's interpreted (and beyond that, interpreted **in ART**) it *is* slower than just running
 JS directly for CPU-intensive tasks.
 
-So the routines are very much a tradeoff to make hooking hot paths viable at all.
+so the routines are very much a tradeoff to make hooking hot paths viable at all.
 
-### When to use one
+### when to use one
 
-| Situation | Use |
+| situation | Use |
 | --- | --- |
-| Hook on a hot method (layout, drawing, message binding, list items) | `inu.xposed.routine` |
-| Hook that must apply on every call (privacy, security) | `inu.xposed.routine` |
-| Hook where JS is needed, but only for a few calls | a `filter` routine plus JS phases |
+| hook on a hot method (layout, drawing, message binding, list items) | `inu.xposed.routine` |
+| hook that must apply on every call (privacy, security) | `inu.xposed.routine` |
+| hook where JS is needed, but only for a few calls | a `filter` routine plus JS phases |
 | `defineClass` method called often or off the plugin thread | `inu.jvm.routine` body |
 | A `Runnable` that must always run | `inu.jvm.routine` |
-| Rare callbacks that need plugin APIs (storage, network, UI) | plain JS |
+| rare callbacks that need plugin APIs (storage, network, UI) | plain JS |
 
-## Routine body
+## routine body
 
-The body *looks* like a plain JS function (arrow or regular), with a few quirks explained below
+the body *looks* like a plain JS function (arrow or regular), with a few quirks explained below
 
-**All** the values inside the routine are Java values (**not** `JavaObject`!), so think of them as if
-they were regular JS values, not handles. See [below](#supported-subset) for more details.
+**all** the values inside the routine are Java values (**not** `JavaObject`!), so think of them as if
+they were regular JS values, not handles. see [below](#supported-subset) for more details.
 
-> Currently the CLI doesn't type them at all, so pretty much everything is `any`. This might change in the future.
+> currently the CLI doesn't type them at all, so pretty much everything is `any`. this might change in the future.
 
-### Method routines
+### method routines
 
 ```ts
 inu.jvm.routine(function (a, b) {
@@ -69,12 +69,12 @@ inu.jvm.routine(function (a, b) {
 })
 ```
 
-- `this` is the receiver (Java's `this`, in other words). Using `this` requires a `function` expression,
+- `this` is the receiver (Java's `this`, in other words). using `this` requires a `function` expression,
   due to the way JS works (duh).
-- The parameters are the actual call's arguments.
+- the parameters are the actual call's arguments.
 - `return`, well, returns the result.
 
-### Hook routines
+### hook routines
 
 ```ts
 inu.xposed.routine((ctx) => {
@@ -83,24 +83,24 @@ inu.xposed.routine((ctx) => {
 })
 ```
 
-Conceptually the same thing, but you don't have `this`, and instead have the hook context,
+conceptually the same thing, but you don't have `this`, and instead have the hook context,
 with `thisObject` and `args` members.
 
-Operations with the hook context are compiled to their own instructions
+operations with the hook context are compiled to their own instructions
 
-## How it builds
+## how it builds
 
-The CLI finds routine calls **syntactically**: `inu.jvm.routine(` or `inu.xposed.routine(`
-followed by a function expression or arrow. It compiles the body and replaces the call in the
+the CLI finds routine calls **syntactically**: `inu.jvm.routine(` or `inu.xposed.routine(`
+followed by a function expression or arrow. it compiles the body and replaces the call in the
 bundle with the compiled program.
 
-So you need write the call exactly like that, these won't compile:
+so you need write the call exactly like that, these won't compile:
 - `const r = inu.jvm.routine; r(() => {...})`
 - `const fn = () => {...}; inu.jvm.routine(fn)`
 
 TypeScript syntax is fine, and the CLI will fail to compile the plugin if you use unsupported constructs.
 
-For example, the snippet above compiles to roughly:
+for example, the snippet above compiles to roughly:
 
 ```js
 const isNumeric = inu.jvm.routine({
@@ -124,63 +124,63 @@ const isNumeric = inu.jvm.routine({
 })
 ```
 
-The `source` field records the original body. The app ignores it, but it is preserved so that
+the `source` field records the original body. the app ignores it, but it is preserved so that
 users can audit the source code more easily (and verify the bytecode matches using `inu verify`).
 
-## Supported subset
+## supported subset
 
 - `const` and `let`, block scoping, inc. shadowing.
 - `if`/`else`, `switch` (with fallthrough)
 - `while`, `do`/`while`, `for`, `for (const x of y)`, `break`, `continue`, labels.
 - `try`/`catch`/`finally`, `throw`.
 - `return` (method routines only).
-- Member access and calls on Java values: `a.b`, `a[k]`, `a.m(...)`, `a?.b`, `a?.m()`.
+- member access and calls on Java values: `a.b`, `a[k]`, `a.m(...)`, `a?.b`, `a?.m()`.
 - `new C(...)` on a captured class or constructor.
-- Arithmetic `+ - * / %`, unary `-`, bitwise `& | ^ ~ << >> >>>`.
-- Comparison `=== !== < <= > >=`, `!`, `&&`, `||`, `??`, `?:`, `instanceof`.
-- Assignment `=`, compound `+=` etc., `++`, `--`.
-- Template literals, array literals (they become `Object[]`), `undefined`.
+- arithmetic `+ - * / %`, unary `-`, bitwise `& | ^ ~ << >> >>>`.
+- comparison `=== !== < <= > >=`, `!`, `&&`, `||`, `??`, `?:`, `instanceof`.
+- assignment `=`, compound `+=` etc., `++`, `--`.
+- template literals, array literals (they become `Object[]`), `undefined`.
 - `inu.jvm.callSuper(cls, self, name, ...args)`
 - `inu.jvm.getSuper(this).name(...args)`.
   - pretty much the same as above, it also compiles to basically `super.name(...args)`,
     but callSuper may not be available in some cases on the captured `cls`
 
-### (Currently) Not supported
+### (currently) not supported
 
-- Functions of any kind inside a routine: nested functions, arrows, callbacks
+- functions of any kind inside a routine: nested functions, arrows, callbacks
   (`list.forEach(x => ...)`), classes.
-- Bare calls: `helper(x)`. Only members can be called: `obj.helper(x)`.
+- bare calls: `helper(x)`. only members can be called: `obj.helper(x)`.
 - `==`, `!=` (use `===`), `typeof`, `in`, `delete`, `void`, `**`, unary `+`.
-- Object literals, destructuring, spread, regex literals, tagged templates.
+- object literals, destructuring, spread, regex literals, tagged templates.
 - `var`, `for in`, `with`, `arguments`, `super` (use `callSuper`/`getSuper`), `await`, `yield`.
-- Async and generator functions
-- Globals: `console`, `Math`, `JSON`, `inu.ui`, etc.
+- async and generator functions
+- globals: `console`, `Math`, `JSON`, `inu.ui`, etc.
 
-### Semantics that differ from JS
+### semantics that differ from JS
 
-Values in a routine are Java values, and members are Java members.
+values in a routine are Java values, and members are Java members.
 
 1. **Java members, not JS ones.** For example, `java.lang.String` has `s.length()`, not `s.length`.
-  - Arrays have some JS-compatible sugar though: `.length` and `[i]` are valid on Java arrays,
+  - arrays have some JS-compatible sugar though: `.length` and `[i]` are valid on Java arrays,
     and `for..of` is valid over arrays/`Iterable`-s.
-2. **Numbers.**
-  - Arithmetic on two integers is 64-bit and throws on overflow.
+2. **numbers.**
+  - arithmetic on two integers is 64-bit and throws on overflow.
   - `/` on integers truncates
   - Вividing by zero throws
   - A floating result that is not finite throws.
-  - Bitwise operators work on 32 bits when both sides are `int` or narrower, otherwise 64.
+  - bitwise operators work on 32 bits when both sides are `int` or narrower, otherwise 64.
 3. **`===` compares values** for numbers, strings and booleans (`1 === 1.0` is true), and
-   **identity** for everything else. Use `.equals()` for Java equality.
+   **identity** for everything else. use `.equals()` for Java equality.
 4. **`+` concatenates** only when one side is a `String`. `CharSequence` is not a `String` and won't concatenate, call `.toString()` first.
 5. **`null` and `undefined` are the same value.** Missing arguments read as `null`.
-6. **No coercion.** `<` needs two numbers or two strings.
-7. **Truthiness is JS-like:** `null`, `false`, `0`, `NaN` and `""` are falsy
-8. **Overloads resolve at runtime**, the same way `inu.jvm` calls do. The compiler has no Java type information.
-9. **Captures are snapshots** (see below).
+6. **no coercion.** `<` needs two numbers or two strings.
+7. **truthiness is JS-like:** `null`, `false`, `0`, `NaN` and `""` are falsy
+8. **overloads resolve at runtime**, the same way `inu.jvm` calls do. the compiler has no Java type information.
+9. **captures are snapshots** (see below).
 
-## Captures
+## captures
 
-A routine can use names declared outside it. These are **captures**:
+A routine can use names declared outside it. these are **captures**:
 
 ```ts
 const LIMIT = 3
@@ -195,20 +195,20 @@ const countHits = inu.jvm.routine((text) => {
 })
 ```
 
-- A capture is taken **by value, once**, when the routine is created. Later changes in JS are never seen.
-- Supperted types: scalars (`null`, boolean, number, bigint, string), `Uint8Array`, a Java handle,
+- A capture is taken **by value, once**, when the routine is created. later changes in JS are never seen.
+- supperted types: scalars (`null`, boolean, number, bigint, string), `Uint8Array`, a Java handle,
   or an array of the them.
-- An array capture becomes one `Object[]` shared by every run on every thread. If your routine
+- an array capture becomes one `Object[]` shared by every run on every thread. if your routine
   writes into it, that is shared mutable state.
 - A captured name must be `const`, an import, or a `let`/parameter that is never reassigned.
 - A global (anything not declared in the file) cannot be captured.
-- Only the bare name is captured. `Foo.BAR` is a live Java static read on the captured `Foo`,
-  done on every run. To capture a plain value, bind it first: `const BAR = Foo.getStaticField('BAR')`.
+- only the bare name is captured. `Foo.BAR` is a live Java static read on the captured `Foo`,
+  done on every run. to capture a plain value, bind it first: `const BAR = Foo.getStaticField('BAR')`.
 
-### Typing captures
+### typing captures
 
-The typings describe JS handles, so TypeScript does not know about Java members on a captured
-class. Two common fixes:
+the typings describe JS handles, so TypeScript does not know about Java members on a captured
+class. two common fixes:
 
 ```ts
 const UNDERLINE: number = inu.jvm.cls('android.graphics.Paint').getStaticField('UNDERLINE_TEXT_FLAG')
@@ -219,14 +219,14 @@ const task = inu.jvm.routine(() => {
 })
 ```
 
-Reading a constant once outside is also cheaper than a static read on every run.
+reading a constant once outside is also cheaper than a static read on every run.
 
-## Hook routines
+## hook routines
 
-In `inu.xposed.routine`, the context parameter (whatever you name it) compiles to direct
+in `inu.xposed.routine`, the context parameter (whatever you name it) compiles to direct
 operations:
 
-| You write | Meaning |
+| you write | Meaning |
 | --- | --- |
 | `ctx.args[i]` | read argument `i` |
 | `ctx.args[i] = v` | replace argument `i` (only available in `before`) |
@@ -252,7 +252,7 @@ inu.xposed.hookAllOverloads(TextView, 'getText', {
 
 A method routine can be a `defineClass` body. `this` is the object (or the class, for a static
 method). A routine cannot capture the class it is defining, because the class does not exist
-yet when the routine is built. So call `super` with `getSuper`:
+yet when the routine is built. so call `super` with `getSuper`:
 
 ```ts
 const RedUnderlineSpan = inu.jvm.defineClass({
@@ -272,27 +272,27 @@ const RedUnderlineSpan = inu.jvm.defineClass({
 `getSuper` needs `this`, so the body is a `function`, not an arrow.
 
 - `inu.jvm.getSuper(this).method(...args)` calls the superclass implementation of the class the
-  routine is bound to. It only works as a direct call like that, only in method routines, and
+  routine is bound to. it only works as a direct call like that, only in method routines, and
   only when the routine runs as a `defineClass` body; anywhere else it throws.
 - `inu.jvm.callSuper(SomeClass, obj, 'method', ...args)` works in any routine, with a class you
   captured.
 
-## Loops, time and limits
+## loops, time and limits
 
-Loops are allowed, but a routine runs on an app thread, so it is bounded:
+loops are allowed, but a routine runs on an app thread, so it is bounded:
 
 - **250 ms per run.** The clock is checked before each Java operation and periodically in loops.
-- An abort cannot be caught by your `try`/`catch`, and `finally` does not run for it.
+- an abort cannot be caught by your `try`/`catch`, and `finally` does not run for it.
 - A Java call already in progress cannot be interrupted. A routine calling something slow is
   only stopped after that call returns.
 
-Size limits: 1024 instructions, 256 slots (`let` variables and temporaries), 256 captures
+size limits: 1024 instructions, 256 slots (`let` variables and temporaries), 256 captures
 (4096 values once arrays are flattened), 64 `try` regions, 256 call arguments, 1 MB of captures,
-512 live routines per plugin. Going over a compile-time limit is a build error.
+512 live routines per plugin. going over a compile-time limit is a build error.
 
-## Failure
+## failure
 
-| Where the routine runs | If it throws |
+| where the routine runs | If it throws |
 | --- | --- |
 | `defineClass` body | the exception reaches the Java caller |
 | xposed `filter` | logged, and the hook runs anyway |
@@ -300,50 +300,50 @@ Size limits: 1024 instructions, 256 slots (`let` variables and temporaries), 256
 | plain `Runnable` | the exception reaches whoever called `run()` |
 
 A `Runnable` routine handed to a `Thread` or `Handler` that throws will crash that thread like any
-Java code would. Wrap its body in `try`/`catch` if it can fail.
+Java code would. wrap its body in `try`/`catch` if it can fail.
 
 `try`/`catch` in a routine catches any Java `Throwable`, including `Error`s, and `catch` gets the
 original throwable, not a wrapper.
 
-## Verifying a built plugin
+## verifying a built plugin
 
-Anyone can check that a built `.inu.js` really contains what its source says:
+anyone can check that a built `.inu.js` really contains what its source says:
 
 ```bash
 inu verify dist/my-plugin.inu.js
 ```
 
-For each compiled routine, `inu verify` takes the recorded `source`, compiles it again with the
-same compiler, and compares the result with the bytecode in the file. It also checks that the
+for each compiled routine, `inu verify` takes the recorded `source`, compiles it again with the
+same compiler, and compares the result with the bytecode in the file. it also checks that the
 number of captured values passed matches.
 
-It verifies the routine **body**. It cannot check what the captured values are at runtime: those
+it verifies the routine **body**. it cannot check what the captured values are at runtime: those
 come from the surrounding JS, which you still review as normal code.
 
-## Troubleshooting
+## troubleshooting
 
-| Build error | Fix |
+| build error | Fix |
 | --- | --- |
-| `` `console` is not declared in this file, so it is a global, which a routine cannot capture `` | Routines have no console or other globals. Log from JS, or call `android.util.Log` through a captured class. |
+| `` `console` is not declared in this file, so it is a global, which a routine cannot capture `` | Routines have no console or other globals. log from JS, or call `android.util.Log` through a captured class. |
 | ``a routine can only call a member, such as `object.method(...)` `` | Inline the helper, or make it a Java method (`defineClass`). |
-| `a routine cannot hold another function` | No callbacks inside. Replace `forEach`/`map` with `for of`. |
-| `` `x` is assigned after it is declared ... `` | Captures are snapshots. Make it `const`, or pass the value as an argument. |
+| `a routine cannot hold another function` | No callbacks inside. replace `forEach`/`map` with `for of`. |
+| `` `x` is assigned after it is declared ... `` | Captures are snapshots. make it `const`, or pass the value as an argument. |
 | ``the hook context is read-only, use `ctx.setReturnValue(...)` `` | Use the setter methods. |
 | ``a hook routine cannot return a value, use `ctx.setReturnValue(...)` `` | Hook routines set results through `ctx`. |
 | `` `==` is not supported, use `===` `` | There is no coercion; use `===`. |
 | `object literals are not supported`, `destructuring is not supported` | Use Java objects and plain variables. |
 
-At runtime:
+at runtime:
 
 - `routine: a routine body is compiled by @inugram/cli` means the call was not found at build
-  time. Write `inu.jvm.routine(function ...)` literally, and build with the CLI.
+  time. write `inu.jvm.routine(function ...)` literally, and build with the CLI.
 - `routine: execution budget exceeded` means a run took over 250 ms.
 - A value "does not match" or "does not take these arguments" error comes from overload
   resolution; see [jvm.md](./jvm.md#overloads).
 
-## More examples
+## more examples
 
-Counting with a loop over an `Iterable`:
+counting with a loop over an `Iterable`:
 
 ```ts
 const countEmpty = inu.jvm.routine((list) => {
