@@ -107,6 +107,7 @@ jobs:
         run: |
           bun install --cwd inugram --frozen-lockfile --ignore-scripts
           bun run --cwd inugram typecheck
+          mkdir -p inugram/cli/dist
           bun run --cwd inugram build
           bun test ./exteragram/tests
           python -B -m unittest discover -s exteragram/tests -p 'test_*.py'
