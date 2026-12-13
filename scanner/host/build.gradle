@@ -1,0 +1,24 @@
+apply plugin: 'com.android.library'
+
+layout.buildDirectory = rootProject.layout.buildDirectory.dir('InuPluginGuard')
+
+android {
+    namespace 'ua.lezneve.pluginguard'
+    sourceSets.main.jniLibs.srcDirs = []
+    compileSdk 36
+    defaultConfig { minSdk 23; consumerProguardFiles 'consumer-rules.pro' }
+    buildFeatures { aidl true; buildConfig true }
+    externalNativeBuild {
+        cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.31.6' }
+    }
+    defaultConfig {
+        def pins = new Properties()
+        file("scanner.properties").withInputStream { pins.load(it) }
+        ['version', 'arm64-v8a', 'armeabi-v7a', 'x86_64'].each { key ->
+            def value = pins.getProperty(key)
+            if (key != 'version' && !(value ==~ /[a-f0-9]{64}/)) throw new GradleException("Missing scanner digest for $key")
+            buildConfigField 'String', 'SCANNER_' + key.replace('-', '_').toUpperCase(Locale.ROOT), '"' + value + '"'
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+}

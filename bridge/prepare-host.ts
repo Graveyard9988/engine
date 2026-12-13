@@ -2,7 +2,8 @@ import { readFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  BUNDLE, acquire, applyPlan, buildPlan, digest, loadManifest, type Manifest, type Source,
+  BUNDLE, acquire, applyPlan, buildPlan, digest, loadManifest, overlayFile, readFile, safePath,
+  type Manifest, type Plan, type Source,
 } from "../exteragram/lib/overlay.ts";
 
 const root = resolve(import.meta.dir, "../..");
@@ -48,12 +49,33 @@ function bindLoader(payload: Buffer) {
   return Buffer.from(text.trimEnd() + "\n\n" + readFileSync(join(import.meta.dir, "ExternalPythonHost.kt.in"), "utf8"));
 }
 
+function addScannerHost(plan: Plan) {
+  const host = resolve(import.meta.dir, "../scanner/host");
+  const java = "src/main/java/ua/lezneve/pluginguard/";
+  for (const file of [
+    "build.gradle", "consumer-rules.pro", "scanner.properties", "src/main/AndroidManifest.xml",
+    "src/main/aidl/ua/lezneve/pluginguard/IAnalyzer.aidl",
+    "src/main/cpp/CMakeLists.txt", "src/main/cpp/guard_loader.c",
+    java + "AnalyzerService.java", java + "NativeAnalyzer.java", java + "PluginGuard.java", java + "ScannerModule.java",
+  ]) {
+    const relative = "src/plugin-guard/" + file;
+    const path = safePath(plan.root, relative);
+    const after = overlayFile(host, file);
+    if (!after) throw new Error("Missing scanner host file: " + file);
+    const before = readFile(path);
+    if (before && !before.equals(after)) throw new Error("Conflicting scanner host file: " + relative);
+    if (!before) plan.changes.push({ relative, path, before, after });
+    plan.installed[relative] = digest(after);
+  }
+}
+
 export function prepare(repo: string, provider: boolean, fetch: boolean) {
   const manifest = manifestFor(loadManifest(BUNDLE), provider);
   const cache = process.env.ENTINY_ENGINE_CACHE || join(BUNDLE, "var/cache");
   const pinned = (source: Source) => acquire(source, fetch ? undefined : join(cache, digest(source.url).slice(0, 20) + ".git"), cache);
   const plan = buildPlan(repo, BUNDLE, manifest, pinned(manifest.upstream),
     provider ? pinned(manifest.runtime_upstream!) : undefined);
+  addScannerHost(plan);
   if (!provider) {
     const change = plan.changes.find(file => file.relative === bridge);
     if (!change?.after) throw new Error("Expected clean host sources for bridge preparation");

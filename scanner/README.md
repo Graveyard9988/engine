@@ -1,12 +1,14 @@
 # entinyGram plugin scanner
 
-version 1.1 scans Python and JavaScript offline. the Android host runs the scanner in an isolated process. each build pins the ruleset version and the SHA-256 of each ABI in `src/plugin-guard/scanner.properties` in entinyGram/android.
+version 1.1 scans Python and JavaScript offline. the [android host](host/) runs the scanner in an isolated process. each build pins the ruleset version and the SHA-256 of each ABI in [scanner.properties](host/scanner.properties).
 
 ## verify
 
 run `cargo test --locked` from this directory. to include the three large real-world samples, set `ENTINY_SCANNER_SAMPLES` to a directory containing `sticker_pack_manager.plugin` (3.3), `more_music.plugin` (1.1.2) and `subtitles_plus.plugin` (1.0.0). samples are read as data only.
 
 ## build and publish
+
+run [build plugin scanner](../.github/workflows/scanner.yml) from main with the version in both Cargo manifests. select publish for a stable release. verify the assets against SHA256SUMS before updating the host pins and the matching modules below.
 
 run `android/build-android.ps1` with NDK r29 and cargo-ndk. it emits Android API 26 libraries under `modules/<abi>/<sha256>.so`. keep previous digests available for older clients. verify ELF alignment, the JNI export and scan results before updating the Android pins.
 

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(guard_loader C)
+add_library(guard_loader SHARED guard_loader.c)
+target_link_libraries(guard_loader dl)
+target_link_options(guard_loader PRIVATE "-Wl,-z,max-page-size=16384")
