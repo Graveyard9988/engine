@@ -1,4 +1,4 @@
-# Python SDK for entinyGram
+# python sdk for entinyGram
 
 The Python provider builds directly from [src](src/). Plugin entry points use [BasePlugin](src/base_plugin.py). The SDK also includes the [hook helpers](src/hook_utils.py), [client helpers](src/client_utils.py), [settings](src/plugin_settings.py) and [Elyx adapter](src/elyxcore/_plugin_engine.py).
 
@@ -6,6 +6,12 @@ Run `python3.11 -B check.py` in this directory. The check compiles the sources w
 
 The [engine build](../../.github/workflows/engines.yml) compiles the SDK for Chaquopy with Python 3.11. The packager checks the required modules inside `assets/chaquopy/app.imy` before signing. The signed engine catalog binds the download to the Android build and CPU architecture. Use **Update** in the app to install a new version.
 
-## Origin
+## compatibility
+
+the build checks 274 public names across 12 modules against the [exteraGram 1.4.6.5 source](https://github.com/exteraSquad/exteraGram/tree/b4d852f48f2734a0bee1a74a0939be621612262a/plugins-pysdk). run `python3.11 -B upstream.py /path/to/exteraGram/plugins-pysdk/src` to compare the snapshot with that checkout. the check covers declarations and re-exports. device tests still need to exercise method signatures, callbacks and Java class loading.
+
+the [upstream binaries](https://github.com/exteraSquad/plugins-pysdk-builds) depend on exteraGram’s Android classes. this provider keeps the adapter for entinyGram and ships it inside the signed engine. generated proxies must use the provider class loader so they can resolve both app and provider interfaces.
+
+## origin
 
 These modules are an independent port for entinyGram, based on the [exteraGram plugin API](https://github.com/exteraSquad/exteraGram/tree/main/plugins-pysdk). The starting sources came from [exteraless](https://github.com/exteraless/exteraless/tree/996db78c7bba8c6fc4e33d85ede9db21141aa12a) with the entinyGram adapter applied. They are maintained here directly. See the [license](../LICENSE) and [provider dependencies](../manifest/sources.json).

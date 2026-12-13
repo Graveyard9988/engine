@@ -1,0 +1,10 @@
+-keep class com.bytedance.shadowhook.** { *; }
+-keep class de.robv.android.xposed.** { *; }
+-keep class org.telegram.ui.Wallet.WalletPluginFreeze { *; }
+-keep class org.telegram.messenger.* { *; }
+-keep class org.telegram.messenger.R$* { *; }
+-keep class org.lsposed.hiddenapibypass.** { *; }
+-keep class ua.lezneve.pluginguard.** { *; }
+-keep class kotlin.** { *; }
+-keep class com.google.gson.Gson { *; }
+-keep class com.google.gson.Strictness { *; }

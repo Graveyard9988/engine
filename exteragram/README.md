@@ -2,7 +2,7 @@
   <img src="assets/banner.svg" width="100%" alt="entinyGram extera" />
 </p>
 
-# exteraGram provider and Python SDK
+# exteraGram provider and python sdk
 
 This independent adaptation of [exteraGram](https://github.com/exteraSquad/exteraGram) for entinyGram includes the [Python SDK](sdk/), loader, Android bridge and build tools. The [signed engine workflow](../.github/workflows/engines.yml) produces the downloadable provider for ARM64. The device [acceptance checklist](docs/acceptance.md) is still open.
 
@@ -21,7 +21,7 @@ This independent adaptation of [exteraGram](https://github.com/exteraSquad/exter
 
 the overlay commits nothing into entinyGram and does not touch the patch stack. it writes into `src/` and `worktree/` as uncommitted changes, and `build.ts` removes them after the build.
 
-## Standalone overlay checks
+## standalone overlay checks
 
 needs a prepared [entinyGram checkout](https://github.com/entinyGram/android#quick-start), bun, java and python 3.11. clone this repository into `engine/` at its root:
 

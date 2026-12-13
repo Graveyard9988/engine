@@ -2,7 +2,17 @@ package com.exteragram.messenger;
 
 import org.telegram.messenger.AndroidUtilities;
 
+import app.exteraless.plugins.PluginsController;
+
 public class ExteraConfig {
+    public static boolean getPluginsSafeMode() {
+        return PluginsController.getInstance().isSafeMode();
+    }
+
+    public static boolean getPluginsDevMode() {
+        return PluginsController.getInstance().isDeveloperMode();
+    }
+
     public static float getAvatarCorners() {
         return AndroidUtilities.dp(100f) / 2f;
     }

@@ -44,4 +44,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--provider", type=Path)
     args = parser.parse_args()
-    print("Verified Python SDK", check(SOURCE, args.provider))
+    from upstream import check_api
+    version = check(SOURCE, args.provider)
+    check_api(SOURCE, version)
+    print("Verified Python SDK", version)

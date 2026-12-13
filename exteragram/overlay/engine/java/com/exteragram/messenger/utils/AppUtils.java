@@ -3,6 +3,19 @@ package com.exteragram.messenger.utils;
 public class AppUtils {
     private static volatile Object gson;
 
+    public static ClassLoader pluginParent(ClassLoader parent) {
+        ClassLoader provider = AppUtils.class.getClassLoader();
+        return parent != null && provider != null && provider.getParent() == parent ? provider : parent;
+    }
+
+    public static void log(String message, Throwable error) {
+        if (error == null) {
+            org.telegram.messenger.FileLog.d(message);
+        } else {
+            org.telegram.messenger.FileLog.e(message, error);
+        }
+    }
+
     public static Object getGson() {
         Object value = gson;
         if (value == null) {

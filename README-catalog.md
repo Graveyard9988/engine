@@ -1,10 +1,10 @@
-# Engine catalog
+# engine catalog
 
 The Android app pins the release public key. Each release contains a signed catalog and two engine archives. The catalog links a precise host fingerprint to the version, ABI, API range, size and SHA-256 of each archive. Structural validation and Android runtime tests are separate checks.
 
 The tools require Node.js 22+. The independent signature test also uses OpenSSL when available.
 
-## Wire format v1
+## wire format v1
 
 `catalog.json` contains UTF-8 JSON, at most 65,536 bytes. `catalog.sig` is standard
 base64 of an ASN.1 DER ECDSA P-256 signature over the **exact JSON bytes** using
@@ -63,7 +63,7 @@ for an internally consistent, signed **non-executable test fixture**.
 - `artifactUrl()` derives only `https://github.com/entinyGram/engine/releases/download/<tag>/<asset>`.
   Android additionally checks the exact tag and basename for the selected host, engine and version.
 
-## Commands
+## commands
 
 Run these commands from the repository root.
 
@@ -86,7 +86,7 @@ expiry in production).
 node engine-catalog.mjs verify --catalog fixtures-catalog/catalog.json --signature fixtures-catalog/catalog.sig --public-key fixtures-catalog/trusted-test-public-key.spki.txt --engine extera --host-build test-host-0123456789abcdef --host-api 1 --abi arm64-v8a --android-api 37 --min-sequence 7 --package fixtures-catalog/test-only.egengine --now 1797033600
 ```
 
-## Integration boundary
+## integration boundary
 
 Runtime files must be copied into a verified private staging directory, checked by
 inventory/DEX/ELF validators, then atomically activated. Hashing a path and later loading

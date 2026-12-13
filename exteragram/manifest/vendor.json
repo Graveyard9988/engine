@@ -381,6 +381,11 @@
   ],
   "vendor_edits": [
     {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/utils/ClassProxyFactory.java",
+      "before": "    private static ClassLoader appClassLoader() {\n        if (ApplicationLoader.applicationContext != null) {\n            return ApplicationLoader.applicationContext.getClassLoader();\n        }\n        return ClassProxyFactory.class.getClassLoader();\n    }",
+      "after": "    private static ClassLoader appClassLoader() {\n        return ClassProxyFactory.class.getClassLoader();\n    }"
+    },
+    {
       "path": "engine/exteragram/engine/java/app/exteraless/debug/PluginToggleTrace.java",
       "before": "        mark(\"tap\");\n    }\n\n    public static PluginToggleTrace start(String pluginId, boolean enabling) {\n        if (!BuildConfig.DEBUG_TOOLS) {\n            return OFF;\n        }\n        final PluginToggleTrace trace = new PluginToggleTrace(pluginId, enabling);\n        watcher().postDelayed(() -> {\n",
       "after": "        mark(\"tap\");\n    }\n\n    public static PluginToggleTrace start(String pluginId, boolean enabling) {\n        if (!org.telegram.messenger.BuildVars.DEBUG_VERSION) {\n            return OFF;\n        }\n        final PluginToggleTrace trace = new PluginToggleTrace(pluginId, enabling);\n        watcher().postDelayed(() -> {\n"

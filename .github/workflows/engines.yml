@@ -76,8 +76,7 @@ jobs:
         run: |
           test "$(git -C android rev-parse HEAD)" = "$HOST"
           git -C android merge-base --is-ancestor "$HOST" origin/main
-          cmp public-key.spki android/tools/engine-packs/public-key.spki
-          node android/tools/engine-packs/trust.mjs
+          cmp public-key.spki android/src/engine/public-key.spki
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -118,8 +117,10 @@ jobs:
           git config --global user.email ci@entinygram
           git config --global user.name 'entinygram ci'
           cargo entiny setup --ci
-          python -B tools/engine-packs/check_inugram_boundary.py
-          bun tools/engine-packs/prepare-host.ts --provider --apply --fetch
+          node engine/bridge/trust.mjs
+          python -B -m unittest discover -s engine/bridge -p 'test_*.py'
+          python -B engine/bridge/check_inugram_boundary.py
+          bun engine/bridge/prepare-host.ts --provider --apply --fetch
           python -B engine/exteragram/sdk/check.py --provider engine/exteragram/engine
           mkdir -p ~/.gradle
           echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties

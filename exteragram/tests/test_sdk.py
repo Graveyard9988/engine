@@ -5,11 +5,15 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk"))
 from check import check, SOURCE, MODULES
+from upstream import check_api
 
 
 class SdkTest(unittest.TestCase):
     def test_actual_source(self):
-        self.assertTrue(check(SOURCE))
+        version = check(SOURCE)
+        check_api(SOURCE, version)
+        with self.assertRaisesRegex(ValueError, "snapshot"):
+            check_api(SOURCE, "0.0.0")
 
     def test_inconsistent_or_incomplete_sources(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,0 +1,98 @@
+internal object ExternalPythonHost : ExternalEngines.PythonHost {
+    @Volatile
+    private var provider: ClassLoader? = null
+
+    fun available() = provider != null
+
+    fun resolve(name: String): Class<*> {
+        val loader = checkNotNull(provider)
+        return Class.forName(name, true, loader).also { check(it.classLoader === loader) }
+    }
+
+    override fun start(loader: ClassLoader, complete: (Boolean) -> Unit) {
+        check(provider == null || provider === loader)
+        provider = loader
+        val engine = resolve("app.exteraless.plugins.PythonPluginsEngine")
+        val instance = engine.getMethod("getInstance").invoke(null)
+        val controller = resolve("app.exteraless.plugins.PluginsController")
+        val manager = controller.getMethod("getInstance").invoke(null)
+        controller.getMethod("init", Context::class.java).invoke(manager, org.telegram.messenger.ApplicationLoader.applicationContext)
+        PythonEngineBridge.setDeveloperMode(InuConfig.PLUGINS_DEV_MODE.value)
+        PythonEngineBridge.setCompactView(InuConfig.PLUGINS_COMPACT_LIST.value)
+        PythonEngineBridge.observeUpdates()
+        if (!PythonEngineBridge.isEngineEnabled()) PythonEngineBridge.setEngineEnabled(true)
+        check(PythonEngineBridge.isEngineEnabled())
+        if (PluginManager.safeMode) PythonEngineBridge.syncSafeMode(true)
+        engine.getMethod("runOnEngine", Runnable::class.java).invoke(instance, Runnable {
+            complete(runCatching { engine.getMethod("isStarted").invoke(instance) == true }.getOrDefault(false))
+        })
+    }
+
+    override fun devCommand(command: String, id: String?, file: File?, reply: (org.json.JSONObject) -> Unit) {
+        val type = resolve("app.exteraless.plugins.PluginsController")
+        val controller = type.getMethod("getInstance").invoke(null)
+        fun fail(error: String) = reply(org.json.JSONObject().put("ok", false).put("error", error.take(2048)))
+        if (type.getMethod("isDeveloperMode").invoke(controller) != true ||
+            type.getMethod("isSafeMode").invoke(controller) == true) return fail("python development is disabled")
+        val entries = PythonEngineBridge.plugins()
+        fun describe(entry: PythonEngineBridge.PluginEntry): org.json.JSONObject {
+            val plugin = type.getMethod("getPlugin", String::class.java).invoke(controller, entry.id)
+            return org.json.JSONObject().put("id", entry.id).put("name", entry.name).putOpt("version", entry.version)
+                .put("enabled", entry.enabled).put("running", plugin != null && plugin.javaClass.getField("loaded").getBoolean(plugin))
+                .putOpt("failure", entry.loadError?.takeIf { it.isNotBlank() }?.take(1024))
+        }
+        fun done(action: String, pluginId: String, error: String? = null) {
+            if (!error.isNullOrBlank()) return fail(error)
+            val current = PythonEngineBridge.plugins().find { it.id == pluginId }
+            reply(org.json.JSONObject().put("ok", current?.loadError.isNullOrBlank()).put("action", action)
+                .put("id", pluginId).putOpt("plugin", current?.let { describe(it) }))
+        }
+        when (command) {
+            "list" -> reply(org.json.JSONObject().put("ok", true).put("plugins", org.json.JSONArray(entries.map(::describe))))
+            "review" -> {
+                val activity = org.telegram.ui.LaunchActivity.getSafeLastFragment()?.parentActivity
+                    ?: return fail("open entinyGram to review the plugin")
+                resolve("app.exteraless.plugins.PluginInstallHelper")
+                    .getMethod("confirmAndInstall", Activity::class.java, File::class.java).invoke(null, activity, checkNotNull(file))
+                reply(org.json.JSONObject().put("ok", true).put("action", "review_requested"))
+            }
+            "install" -> {
+                val callbackType = resolve("app.exteraless.plugins.PluginsController\$InstallCallback")
+                val callback = java.lang.reflect.Proxy.newProxyInstance(callbackType.classLoader, arrayOf(callbackType)) { proxy, method, args ->
+                    when (method.name) {
+                        "onResult" -> {
+                            runCatching {
+                                val plugin = args?.get(2)
+                                if (args?.get(0) != true || plugin == null) {
+                                    fail(args?.get(1)?.toString() ?: "install failed")
+                                } else {
+                                    val installedId = plugin.javaClass.getField("id").get(plugin) as String
+                                    done(if (entries.any { it.id == installedId }) "updated" else "installed", installedId)
+                                }
+                            }.onFailure { fail(it.javaClass.simpleName) }
+                            null
+                        }
+                        "hashCode" -> System.identityHashCode(proxy)
+                        "equals" -> proxy === args?.firstOrNull()
+                        else -> "PythonInstallCallback"
+                    }
+                }
+                type.getMethod("installPlugin", File::class.java, Boolean::class.javaPrimitiveType,
+                    Boolean::class.javaPrimitiveType, callbackType).invoke(controller, checkNotNull(file), true, true, callback)
+            }
+            "enable", "disable", "reload", "remove" -> {
+                val target = entries.firstOrNull { it.id == id }?.id ?: return fail("expected an installed python plugin id")
+                when (command) {
+                    "reload" -> PythonEngineBridge.reloadPlugin(target) { done(command, target) }
+                    "remove" -> PythonEngineBridge.deletePlugin(target) { done(command, target, it) }
+                    else -> PythonEngineBridge.setPluginEnabled(target, command == "enable") { done(command, target, it) }
+                }
+            }
+            else -> fail("unknown python command")
+        }
+    }
+
+    override fun stop() = PythonEngineBridge.setEngineEnabled(false)
+    override fun enabled() = PythonEngineBridge.isEngineEnabled()
+    override fun settings(fragment: BaseFragment) = PythonEngineBridge.openEngineSettings(fragment)
+}

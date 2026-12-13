@@ -509,10 +509,30 @@ def _field_shape_uncached(name):
     return None
 
 
+class _PluginDexLoader:
+    def __init__(self, loader):
+        self.loader = loader
+
+    def __call__(self, *args, **kwargs):
+        if args and args[-1] is not None:
+            from .plugin_loader import engine_java_class
+            utils = engine_java_class("com.exteragram.messenger.utils.AppUtils")
+            args = (*args[:-1], utils.pluginParent(args[-1]))
+        return self.loader(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self.loader, name)
+
+    def __instancecheck__(self, instance):
+        return isinstance(instance, self.loader)
+
+
 def adapt(name, obj):
     """Обёртка над классом, форма которого у нас разошлась с эталоном."""
     if obj is None or isinstance(obj, _FieldShapedClass):
         return obj
+    if name == "dalvik.system.InMemoryDexClassLoader":
+        return obj if isinstance(obj, _PluginDexLoader) else _PluginDexLoader(obj)
     replacement = substitute(name)
     if replacement is not None:
         return replacement
