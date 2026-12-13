@@ -52,7 +52,9 @@
       "target": "src/fork/helpers/plugins/PythonEngineBridge.kt",
       "previous_sha256": [
         "3dc6833c66c0a888c51ac52ab6d6b4160d839ef423b5c26a72ce3815a782cf13",
-        "f69afa8f1900aac0eac9b83f628daad6622e0715e45607b975f5db16e9d3c5d7"
+        "f69afa8f1900aac0eac9b83f628daad6622e0715e45607b975f5db16e9d3c5d7",
+        "f23a7111fb1b0b542cf969718e6f1e734f3e37c759b087289d358d717197dfef",
+        "fa28f5e68c93ec2543b961fa307f7abe74a254f21ee38f029514d9d1b81eb7b9"
       ]
     },
     {

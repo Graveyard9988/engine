@@ -423,6 +423,19 @@ object PythonEngineBridge {
 
 
     @JvmStatic
+    fun handleFileTap(activity: Activity?, name: String, file: File): Boolean {
+        if (activity == null || name.endsWith(".py", true) || !available()) return false
+        return try {
+            val cls = getInstallHelperClass() ?: return false
+            val method = cls.getMethod("handleFileTap", Activity::class.java, String::class.java, File::class.java)
+            method.invoke(null, activity, name, file) as? Boolean ?: false
+        } catch (t: Throwable) {
+            FileLog.e(t)
+            false
+        }
+    }
+
+    @JvmStatic
     fun handleMessageTap(activity: Activity?, message: MessageObject?): Boolean {
         if (activity == null || message == null) return false
         return try {

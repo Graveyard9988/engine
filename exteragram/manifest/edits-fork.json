@@ -112,6 +112,11 @@
     },
     {
       "path": "src/fork/helpers/chat/ChatHelper.kt",
+      "before": "        return maybeHandleFile(fragment, FileLoader.getDocumentFileName(document), document.mime_type) { file }\n",
+      "after": "        val name = FileLoader.getDocumentFileName(document)\n        if (maybeHandleFile(fragment, name, document.mime_type) { file }) return true\n        return desu.inugram.helpers.plugins.PythonEngineBridge.handleFileTap(fragment.parentActivity, name, file)\n"
+    },
+    {
+      "path": "src/fork/helpers/chat/ChatHelper.kt",
       "before": "        applyMessageMenuOrder(items, options, icons)\n",
       "after": "        desu.inugram.helpers.plugins.PythonEngineBridge.fillMessageMenu(items, options, icons, activity, selectedObject)\n        applyMessageMenuOrder(items, options, icons)\n"
     },
