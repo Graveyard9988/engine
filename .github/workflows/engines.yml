@@ -128,9 +128,10 @@ jobs:
           python -B engine/exteragram/sdk/check.py --provider engine/exteragram/engine
           mkdir -p ~/.gradle
           echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
-          rustup target add aarch64-linux-android
           cargo install cargo-ndk --version 4.1.2 --locked
-          (cd worktree/TMessagesProj/jni/gram-wallet && rustup target add aarch64-linux-android)
+          for project in worktree/TMessagesProj/jni/rust-bundle src/native worktree/TMessagesProj/jni/gram-wallet; do
+            (cd "$project" && rustup target add aarch64-linux-android && cargo --version && rustc --version)
+          done
           python -m pip install libclang==18.1.1
           echo "LIBCLANG_PATH=$(python -c 'import clang,os; print(os.path.join(os.path.dirname(clang.__file__), "native"))')" >> "$GITHUB_ENV"
           echo "CHAQUOPY_BUILD_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
