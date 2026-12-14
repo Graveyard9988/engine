@@ -13,3 +13,6 @@ __pycache__/
 /.env*
 node_modules/
 *.tsbuildinfo
+/exteragram/engine/
+/exteragram/var/
+/inugram/cli/dist/

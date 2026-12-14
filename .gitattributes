@@ -2,3 +2,4 @@
 *.egengine -text
 *.sig -text
 *.patch whitespace=-blank-at-eol
+exteragram/**/*.png binary

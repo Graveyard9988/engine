@@ -63,12 +63,12 @@ def verify(paths, android=ROOT.parent, signed=None):
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         subprocess.run(["javac", "-d", root, core / "EnginePackIntegrity.java", core / "EngineArchive.java",
-                        ROOT / "EnginePackIntegritySmoke.java", ROOT / "EngineArchiveSmoke.java",
+                        ROOT / "tools/java/EngineSmoke.java",
                         ROOT / "extera-bootstrap/PackRuntimeFiles.java",
                         ROOT / "extera-bootstrap/PackRuntimeFilesTest.java"], check=True)
-        subprocess.run(["java", "-cp", root, "EnginePackIntegritySmoke", ROOT / "fixtures-catalog"], check=True)
+        subprocess.run(["java", "-cp", root, "EngineSmoke", ROOT / "fixtures-catalog"], check=True)
         if signed is not None:
-            subprocess.run(["java", "-cp", root, "EnginePackIntegritySmoke", signed], check=True)
+            subprocess.run(["java", "-cp", root, "EngineSmoke", signed], check=True)
         subprocess.run(["java", "-cp", root, "PackRuntimeFilesTest", root], check=True)
         for path in paths:
             entry, shared = verify_pack(path)
@@ -76,7 +76,7 @@ def verify(paths, android=ROOT.parent, signed=None):
             native = shared
             require(entry["engineId"] not in entries, "duplicate engine ID")
             entries[entry["engineId"]] = entry
-            subprocess.run(["java", "-cp", root, "EngineArchiveSmoke", path, root,
+            subprocess.run(["java", "-cp", root, "EngineSmoke", path, root,
                             entry["engineId"], entry["hostBuild"], entry["version"], str(entry["size"]),
                             entry["sha256"]], check=True)
     require(len({e["hostBuild"] for e in entries.values()}) <= 1, "host mismatch")

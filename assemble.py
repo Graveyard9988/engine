@@ -50,7 +50,7 @@ def extract_provider(apk, dex, sdk):
     libs = sdk / "cmdline-tools/latest/lib"
     cp = os.pathsep.join(str(sdk_jar(libs, pattern)) for pattern in
                          ("smali-dexlib2-*.jar", "guava-*-jre.jar", "failureaccess-*.jar"))
-    subprocess.run(["java", "-cp", cp, ROOT / "ExtractProvider.java", apk, dex / "classes.dex"],
+    subprocess.run(["java", "-cp", cp, ROOT / "tools/java/ExtractProvider.java", apk, dex / "classes.dex"],
                    check=True)
 
 
