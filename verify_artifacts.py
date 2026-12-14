@@ -11,6 +11,7 @@ import zipfile
 
 import pack_extera_engine as extera
 import pack_inugram_engine as inu
+from bridge.check_host_apk import DEX, read_classes
 from pack_extera_engine import ABI, MAX_TOTAL, InvalidPack, parse_json, require, safe_path
 
 ROOT = Path(__file__).resolve().parent
@@ -36,6 +37,12 @@ def verify_pack(path):
         require(engine in {"inugram", "extera"}, "unknown engine")
         if engine == "extera":
             extera.validate(files)
+            try:
+                classes, references = read_classes(z, re.compile(r"dex/" + DEX.pattern))
+            except ValueError as error:
+                raise InvalidPack(str(error)) from error
+            missing = sorted(t for t in references - classes if b"$$ExternalSynthetic" in t)
+            require(not missing, f"provider depends on generated host classes: {missing[:5]}")
             with zipfile.ZipFile(io.BytesIO(files["assets/chaquopy/bootstrap.imy"])) as bootstrap:
                 require("java/android/importer.pyc" not in bootstrap.namelist() and
                         bootstrap.read("java/android/importer.py") == (ROOT / "extera-bootstrap/importer.py").read_bytes(),

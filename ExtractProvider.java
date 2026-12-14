@@ -31,7 +31,8 @@ public final class ExtractProvider {
     );
 
     private static boolean generated(String name) {
-        return name.contains("$$ExternalSyntheticBUOutline") || name.contains("$$ExternalSyntheticBackport");
+        return name.contains("$$ExternalSyntheticBUOutline") || name.contains("$$ExternalSyntheticBackport")
+            || name.contains("$$ExternalSyntheticApiModelOutline");
     }
 
     public static void main(String[] args) throws Exception {
