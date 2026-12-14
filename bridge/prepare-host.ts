@@ -34,18 +34,10 @@ export function manifestFor(source: Manifest, provider: boolean): Manifest {
 }
 
 function bindLoader(payload: Buffer) {
-  let text = payload.toString("utf8").replaceAll("\r\n", "\n");
-  const direct = text.match(/Class\.forName\(/g)?.length;
-  if (direct !== 11) throw new Error("Review new Extera class lookups before loading the provider");
-  text = text.replaceAll("Class.forName(", "ExternalPythonHost.resolve(")
-    .replace(/(private fun get\w+Class\(\): Class<\*>\? \{)/g,
-      "$1\n        if (!ExternalPythonHost.available()) return null")
-    .replace(/(fun handle(?:MessageTap|ViewIntent)\([^\n]*\): Boolean \{)/g,
-      "$1\n        if (!available()) return false")
-    .replace(/(private fun invokeMenu\([^\n]*\): Any\? \{)/,
-      "$1\n        if (!ExternalPythonHost.available()) return null")
-    .replace("fun mirrors(): List<Plugin> {", "fun mirrors(): List<Plugin> {\n        if (!available()) return emptyList()")
-    .replace("if (!InuConfig.PYTHON_PLUGINS.value || path == null", "if (!available() || path == null");
+  const text = payload.toString("utf8").replaceAll("\r\n", "\n");
+  if (text.includes("Class.forName") || !text.includes("resolvePythonClass(")) {
+    throw new Error("The bridge must resolve provider classes through its loader");
+  }
   return Buffer.from(text.trimEnd() + "\n\n" + readFileSync(join(import.meta.dir, "ExternalPythonHost.kt.in"), "utf8"));
 }
 

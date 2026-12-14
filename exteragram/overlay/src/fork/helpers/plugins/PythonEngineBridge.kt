@@ -14,8 +14,6 @@ import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.ItemOptions
 import desu.inugram.ui.settings.SettingsPageActivity
 import java.io.File
-import java.lang.reflect.Field
-import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 
 object PythonEngineBridge {
@@ -59,28 +57,29 @@ object PythonEngineBridge {
 
     private val hookNames = ConcurrentHashMap<Class<*>, String>()
 
-    @Volatile
-    private var controllerClass: Class<*>? = null
-    @Volatile
-    private var installHelperClass: Class<*>? = null
-    @Volatile
-    private var intentsDispatcherClass: Class<*>? = null
-    @Volatile
-    private var sinkGateClass: Class<*>? = null
-    @Volatile
-    private var filesControllerClass: Class<*>? = null
+    private val controllerType by lazy { resolvePythonClass("app.exteraless.plugins.PluginsController") }
+    private val installHelper by lazy { resolvePythonClass("app.exteraless.plugins.PluginInstallHelper") }
+    private val intentsDispatcher by lazy { resolvePythonClass("app.exteraless.plugins.intents.IntentsDispatcher") }
+    private val filesController by lazy { resolvePythonClass("app.exteraless.plugins.files.FilesControllerJava") }
+    private val databaseAccess by lazy {
+        resolvePythonClass("app.exteraless.plugins.PluginSinkGate").getMethod("allowDatabaseAccess")
+    }
+
+    private class ResultAccess(val type: Class<*>) {
+        val cancel = type.getMethod("isCancel")
+        val strategy = type.getField("strategy")
+        val value = type.getField("value")
+    }
 
     @Volatile
-    private var hookResultCancelMethod: Method? = null
-    @Volatile
-    private var hookResultValueField: Field? = null
+    private var resultAccess: ResultAccess? = null
 
     @JvmStatic
     fun available(): Boolean = InuConfig.PYTHON_PLUGINS.value && controller() != null
 
     @JvmStatic
     fun createSettingsActivity(): SettingsPageActivity? = try {
-        Class.forName("desu.inugram.helpers.plugins.PythonPluginUi")
+        resolvePythonClass("desu.inugram.helpers.plugins.PythonPluginUi")
             .getMethod("createActivity").invoke(null) as? SettingsPageActivity
     } catch (t: Throwable) {
         FileLog.e(t)
@@ -90,7 +89,7 @@ object PythonEngineBridge {
     @JvmStatic
     fun init(context: Context) {
         try {
-            controller()?.javaClass?.getMethod("init", Context::class.java)?.invoke(controller(), context)
+            controller()?.let { it.javaClass.getMethod("init", Context::class.java).invoke(it, context) }
         } catch (t: Throwable) {
             FileLog.e(t)
         }
@@ -153,30 +152,47 @@ object PythonEngineBridge {
         }
     }
 
+    private class PluginFields(val type: Class<*>) {
+        private val id = type.getField("id")
+        private val name = type.getField("name")
+        private val description = type.getField("description")
+        private val author = type.getField("author")
+        private val version = type.getField("version")
+        private val loadError = type.getField("loadError")
+        private val hasSettings = type.getField("hasSettings")
+        private val enabled = type.getField("enabled")
+        private val icon = runCatching { type.getField("icon") }.getOrNull()
+
+        fun read(plugin: Any, controller: ControllerAccess): PluginEntry? {
+            val key = id.get(plugin) as? String ?: return null
+            return PluginEntry(
+                id = key,
+                name = name.get(plugin) as? String ?: key,
+                description = description.get(plugin) as? String,
+                author = author.get(plugin) as? String,
+                version = version.get(plugin) as? String,
+                loadError = loadError.get(plugin) as? String,
+                hasSettings = hasSettings.getBoolean(plugin),
+                enabled = enabled.getBoolean(plugin),
+                pinned = controller.pinned.invoke(null, key) == true,
+                icon = icon?.get(plugin) as? String,
+            )
+        }
+    }
+
+    @Volatile
+    private var pluginFields: PluginFields? = null
+
     @JvmStatic
     fun plugins(): List<PluginEntry> {
-        val c = controller() ?: return emptyList()
+        val controller = controllerApi() ?: return emptyList()
         return try {
-            val values = c.javaClass.getMethod("getPluginsSnapshot").invoke(c) as? Iterable<*> ?: return emptyList()
+            val values = controller.snapshot.invoke(controller.instance) as? Iterable<*> ?: return emptyList()
             values.mapNotNull { plugin ->
                 if (plugin == null) return@mapNotNull null
-                val type = plugin.javaClass
-                val id = type.getField("id").get(plugin) as? String ?: return@mapNotNull null
-                val name = type.getField("name").get(plugin) as? String ?: id
-                val pinned = getControllerClass()?.getMethod("isPluginPinned", String::class.java)
-                    ?.invoke(null, id) as? Boolean ?: false
-                PluginEntry(
-                    id = id,
-                    name = name,
-                    description = type.getField("description").get(plugin) as? String,
-                    author = type.getField("author").get(plugin) as? String,
-                    version = type.getField("version").get(plugin) as? String,
-                    loadError = type.getField("loadError").get(plugin) as? String,
-                    hasSettings = type.getField("hasSettings").getBoolean(plugin),
-                    enabled = type.getField("enabled").getBoolean(plugin),
-                    pinned = pinned,
-                    icon = runCatching { type.getField("icon").get(plugin) as? String }.getOrNull(),
-                )
+                val fields = pluginFields?.takeIf { it.type === plugin.javaClass }
+                    ?: PluginFields(plugin.javaClass).also { pluginFields = it }
+                fields.read(plugin, controller)
             }.sortedWith(compareByDescending<PluginEntry> { it.pinned }.thenBy { it.name.lowercase() })
         } catch (t: Throwable) {
             FileLog.e(t)
@@ -241,7 +257,7 @@ object PythonEngineBridge {
     fun isPinned(plugin: Plugin): Boolean = pinnedIds.contains(pyId(plugin))
 
     private fun grantsFor(id: String): List<String> = try {
-        val cls = Class.forName("app.exteraless.plugins.PluginPermissions")
+        val cls = resolvePythonClass("app.exteraless.plugins.PluginPermissions")
         val keys = cls.getMethod("getEffective", String::class.java).invoke(null, id) as? Collection<*>
         keys.orEmpty().filterIsInstance<String>().flatMap { PY_GRANTS[it].orEmpty() }.distinct()
     } catch (t: Throwable) {
@@ -251,6 +267,7 @@ object PythonEngineBridge {
 
     @JvmStatic
     fun mirrors(): List<Plugin> {
+        if (!available()) return emptyList()
         val order = InuConfig.PYTHON_PLUGIN_ORDER.value.lineSequence().withIndex().associate { it.value to it.index }
         val entries = plugins().sortedBy { order[it.id] ?: Int.MAX_VALUE }
         val live = HashSet<String>()
@@ -391,7 +408,7 @@ object PythonEngineBridge {
 
     fun openEngineSettings(fragment: BaseFragment) {
         try {
-            Class.forName("desu.inugram.helpers.plugins.PythonPluginUi")
+            resolvePythonClass("desu.inugram.helpers.plugins.PythonPluginUi")
                 .getMethod("openEngineSettings", BaseFragment::class.java)
                 .invoke(null, fragment)
         } catch (error: ReflectiveOperationException) {
@@ -402,7 +419,7 @@ object PythonEngineBridge {
     @JvmStatic
     fun openPluginSettings(id: String, fragment: BaseFragment) {
         try {
-            Class.forName("desu.inugram.helpers.plugins.PythonPluginUi")
+            resolvePythonClass("desu.inugram.helpers.plugins.PythonPluginUi")
                 .getMethod("openPluginSettingsById", String::class.java, BaseFragment::class.java)
                 .invoke(null, id, fragment)
         } catch (t: Throwable) {
@@ -413,7 +430,7 @@ object PythonEngineBridge {
     @JvmStatic
     fun openPluginPermissions(id: String, fragment: BaseFragment) {
         try {
-            Class.forName("desu.inugram.helpers.plugins.PythonPluginUi")
+            resolvePythonClass("desu.inugram.helpers.plugins.PythonPluginUi")
                 .getMethod("openPermissions", BaseFragment::class.java, String::class.java)
                 .invoke(null, fragment, id)
         } catch (t: Throwable) {
@@ -437,6 +454,7 @@ object PythonEngineBridge {
 
     @JvmStatic
     fun handleMessageTap(activity: Activity?, message: MessageObject?): Boolean {
+        if (!available()) return false
         if (activity == null || message == null) return false
         return try {
             val cls = getInstallHelperClass() ?: return false
@@ -450,6 +468,7 @@ object PythonEngineBridge {
 
     @JvmStatic
     fun handleViewIntent(activity: Activity?, uri: Uri?): Boolean {
+        if (!available()) return false
         if (activity == null || uri == null) return false
         return try {
             val cls = getInstallHelperClass() ?: return false
@@ -463,7 +482,7 @@ object PythonEngineBridge {
 
     @JvmStatic
     fun isSettingsLink(path: String?, uri: Uri?): Boolean {
-        if (!InuConfig.PYTHON_PLUGINS.value || path == null || uri == null) return false
+        if (!available() || path == null || uri == null) return false
         val isOurHost = "entinysettings".equals(path, ignoreCase = true) ||
                 "entinygram".equals(path, ignoreCase = true) ||
                 "inugram".equals(path, ignoreCase = true)
@@ -564,49 +583,11 @@ object PythonEngineBridge {
     fun allowDatabaseAccess(): Boolean {
         if (!InuConfig.PYTHON_PLUGINS.value) return true
         return try {
-            val cls = getSinkGateClass() ?: return true
-            cls.getMethod("allowDatabaseAccess").invoke(null) as? Boolean ?: true
+            if (!pythonProviderAvailable()) return true
+            databaseAccess.invoke(null) as? Boolean ?: true
         } catch (t: Throwable) {
             FileLog.e(t)
             true
-        }
-    }
-
-    @JvmStatic
-    fun hasSendMessageHooks(): Boolean {
-        if (!InuConfig.PYTHON_PLUGINS.value) return false
-        val c = controller() ?: return false
-        return try {
-            c.javaClass.getMethod("hasSendMessageHooks").invoke(c) as? Boolean ?: false
-        } catch (t: Throwable) {
-            FileLog.e(t)
-            false
-        }
-    }
-
-    @JvmStatic
-    fun executeOnSendMessageHook(account: Int, params: Any?): HookResult {
-        if (!InuConfig.PYTHON_PLUGINS.value) return HookResult.DEFAULT
-        val c = controller() ?: return HookResult.DEFAULT
-        return try {
-            val m = c.javaClass.getMethod("executeOnSendMessageHook", Int::class.javaPrimitiveType, Any::class.java)
-            val res = m.invoke(c, account, params)
-            unwrapHookResult(res)
-        } catch (t: Throwable) {
-            FileLog.e(t)
-            HookResult.DEFAULT
-        }
-    }
-
-    @JvmStatic
-    fun hasAnyRequestHooks(): Boolean {
-        if (!InuConfig.PYTHON_PLUGINS.value) return false
-        val c = controller() ?: return false
-        return try {
-            c.javaClass.getMethod("hasAnyRequestHooks").invoke(c) as? Boolean ?: false
-        } catch (t: Throwable) {
-            FileLog.e(t)
-            false
         }
     }
 
@@ -622,86 +603,75 @@ object PythonEngineBridge {
         return name
     }
 
-    @JvmStatic
-    fun executePreRequestHook(account: Int, name: String, request: Any?): HookResult {
-        if (!InuConfig.PYTHON_PLUGINS.value) return HookResult.DEFAULT
-        val c = controller() ?: return HookResult.DEFAULT
+    private class ControllerAccess(val instance: Any) {
+        private val type = instance.javaClass
+        private val accountType = Integer.TYPE
+        private val nameType = String::class.java
+        private val valueType = Any::class.java
+
+        val snapshot by lazy { type.getMethod("getPluginsSnapshot") }
+        val pinned by lazy { type.getMethod("isPluginPinned", nameType) }
+        val hasSend by lazy { type.getMethod("hasSendMessageHooks") }
+        val hasRequest by lazy { type.getMethod("hasAnyRequestHooks") }
+        val hasContainer by lazy { type.getMethod("hasAnyUpdatesContainerHooks") }
+        val hasUpdate by lazy { type.getMethod("hasAnyUpdateHooks") }
+        val send by lazy { type.getMethod("executeOnSendMessageHook", accountType, valueType) }
+        val preRequest by lazy { type.getMethod("executePreRequestHook", accountType, nameType, valueType) }
+        val postRequest by lazy { type.getMethod("executePostRequestHook", accountType, nameType, valueType, valueType) }
+        val container by lazy { type.getMethod("executeOnUpdatesHook", accountType, nameType, valueType) }
+        val update by lazy { type.getMethod("executeOnUpdateHook", accountType, nameType, valueType) }
+    }
+
+    @Volatile
+    private var controllerAccess: ControllerAccess? = null
+
+    private inline fun <T> withHooks(fallback: T, action: ControllerAccess.() -> T): T {
+        if (!InuConfig.PYTHON_PLUGINS.value) return fallback
+        val hooks = controllerApi() ?: return fallback
         return try {
-            val m = c.javaClass.getMethod("executePreRequestHook", Int::class.javaPrimitiveType, String::class.java, Any::class.java)
-            val res = m.invoke(c, account, name, request)
-            unwrapHookResult(res)
+            hooks.action()
         } catch (t: Throwable) {
             FileLog.e(t)
-            HookResult.DEFAULT
+            fallback
         }
     }
 
     @JvmStatic
-    fun executePostRequestHook(account: Int, name: String, response: Any?, error: Any?): HookResult {
-        if (!InuConfig.PYTHON_PLUGINS.value) return HookResult.DEFAULT
-        val c = controller() ?: return HookResult.DEFAULT
-        return try {
-            val m = c.javaClass.getMethod("executePostRequestHook", Int::class.javaPrimitiveType, String::class.java, Any::class.java, Any::class.java)
-            val res = m.invoke(c, account, name, response, error)
-            unwrapHookResult(res)
-        } catch (t: Throwable) {
-            FileLog.e(t)
-            HookResult.DEFAULT
-        }
+    fun hasSendMessageHooks() = withHooks(false) { hasSend.invoke(instance) == true }
+
+    @JvmStatic
+    fun hasAnyRequestHooks() = withHooks(false) { hasRequest.invoke(instance) == true }
+
+    @JvmStatic
+    fun hasAnyUpdatesContainerHooks() = withHooks(false) { hasContainer.invoke(instance) == true }
+
+    @JvmStatic
+    fun hasAnyUpdateHooks() = withHooks(false) { hasUpdate.invoke(instance) == true }
+
+    @JvmStatic
+    fun executeOnSendMessageHook(account: Int, params: Any?) = withHooks(HookResult.DEFAULT) {
+        unwrapHookResult(send.invoke(instance, account, params))
     }
 
     @JvmStatic
-    fun hasAnyUpdatesContainerHooks(): Boolean {
-        if (!InuConfig.PYTHON_PLUGINS.value) return false
-        val c = controller() ?: return false
-        return try {
-            c.javaClass.getMethod("hasAnyUpdatesContainerHooks").invoke(c) as? Boolean ?: false
-        } catch (t: Throwable) {
-            FileLog.e(t)
-            false
-        }
+    fun executePreRequestHook(account: Int, name: String, request: Any?) = withHooks(HookResult.DEFAULT) {
+        unwrapHookResult(preRequest.invoke(instance, account, name, request))
     }
 
     @JvmStatic
-    fun executeOnUpdatesHook(account: Int, name: String, updates: Any?): HookResult {
-        if (!InuConfig.PYTHON_PLUGINS.value) return HookResult.DEFAULT
-        val c = controller() ?: return HookResult.DEFAULT
-        return try {
-            val m = c.javaClass.getMethod("executeOnUpdatesHook", Int::class.javaPrimitiveType, String::class.java, Any::class.java)
-            val res = m.invoke(c, account, name, updates)
-            unwrapHookResult(res)
-        } catch (t: Throwable) {
-            FileLog.e(t)
-            HookResult.DEFAULT
-        }
+    fun executePostRequestHook(account: Int, name: String, response: Any?, error: Any?) = withHooks(HookResult.DEFAULT) {
+        unwrapHookResult(postRequest.invoke(instance, account, name, response, error))
     }
 
     @JvmStatic
-    fun hasAnyUpdateHooks(): Boolean {
-        if (!InuConfig.PYTHON_PLUGINS.value) return false
-        val c = controller() ?: return false
-        return try {
-            c.javaClass.getMethod("hasAnyUpdateHooks").invoke(c) as? Boolean ?: false
-        } catch (t: Throwable) {
-            FileLog.e(t)
-            false
-        }
+    fun executeOnUpdatesHook(account: Int, name: String, updates: Any?) = withHooks(HookResult.DEFAULT) {
+        unwrapHookResult(container.invoke(instance, account, name, updates))
     }
 
     @JvmStatic
-    fun executeOnUpdateHook(account: Int, name: String, update: Any?): HookResult {
-        if (!InuConfig.PYTHON_PLUGINS.value) return HookResult.DEFAULT
-        val c = controller() ?: return HookResult.DEFAULT
-        return try {
-            val m = c.javaClass.getMethod("executeOnUpdateHook", Int::class.javaPrimitiveType, String::class.java, Any::class.java)
-            val res = m.invoke(c, account, name, update)
-            unwrapHookResult(res)
-        } catch (t: Throwable) {
-            FileLog.e(t)
-            HookResult.DEFAULT
-        }
+    fun executeOnUpdateHook(account: Int, name: String, update: Any?) = withHooks(HookResult.DEFAULT) {
+        unwrapHookResult(this.update.invoke(instance, account, name, update))
     }
-
 
     @JvmStatic
     fun dispatchOpenFile(
@@ -748,9 +718,9 @@ object PythonEngineBridge {
     }
 
     private fun invokeMenu(method: String, types: Array<Class<*>?>, args: Array<Any?>): Any? {
-        if (!InuConfig.PYTHON_PLUGINS.value) return null
+        if (!pythonProviderAvailable() || !InuConfig.PYTHON_PLUGINS.value) return null
         return try {
-            Class.forName("desu.inugram.helpers.plugins.PythonMenuBridge").getMethod(method, *types).invoke(null, *args)
+            resolvePythonClass("desu.inugram.helpers.plugins.PythonMenuBridge").getMethod(method, *types).invoke(null, *args)
         } catch (t: Throwable) {
             FileLog.e(t)
             null
@@ -768,86 +738,42 @@ object PythonEngineBridge {
         }
     }
 
-    private fun controller(): Any? {
+    private fun controller(): Any? = controllerApi()?.instance
+
+    private fun controllerApi(): ControllerAccess? {
+        controllerAccess?.let { return it }
         return try {
             val cls = getControllerClass() ?: return null
-            cls.getMethod("getInstance").invoke(null)
+            val instance = cls.getMethod("getInstance").invoke(null) ?: return null
+            ControllerAccess(instance).also { controllerAccess = it }
         } catch (t: Throwable) {
             null
         }
     }
 
-    private fun getControllerClass(): Class<*>? {
-        if (controllerClass == null) {
-            try {
-                controllerClass = Class.forName("app.exteraless.plugins.PluginsController")
-            } catch (t: Throwable) {
-                FileLog.e(t)
-            }
+    private inline fun providerClass(load: () -> Class<*>): Class<*>? {
+        if (!pythonProviderAvailable()) return null
+        return try {
+            load()
+        } catch (t: Throwable) {
+            FileLog.e(t)
+            null
         }
-        return controllerClass
     }
 
-    private fun getInstallHelperClass(): Class<*>? {
-        if (installHelperClass == null) {
-            try {
-                installHelperClass = Class.forName("app.exteraless.plugins.PluginInstallHelper")
-            } catch (t: Throwable) {
-                FileLog.e(t)
-            }
-        }
-        return installHelperClass
-    }
-
-    private fun getIntentsDispatcherClass(): Class<*>? {
-        if (intentsDispatcherClass == null) {
-            try {
-                intentsDispatcherClass = Class.forName("app.exteraless.plugins.intents.IntentsDispatcher")
-            } catch (t: Throwable) {
-                FileLog.e(t)
-            }
-        }
-        return intentsDispatcherClass
-    }
-
-    private fun getSinkGateClass(): Class<*>? {
-        if (sinkGateClass == null) {
-            try {
-                sinkGateClass = Class.forName("app.exteraless.plugins.PluginSinkGate")
-            } catch (t: Throwable) {
-                FileLog.e(t)
-            }
-        }
-        return sinkGateClass
-    }
-
-    private fun getFilesControllerClass(): Class<*>? {
-        if (filesControllerClass == null) {
-            try {
-                filesControllerClass = Class.forName("app.exteraless.plugins.files.FilesControllerJava")
-            } catch (t: Throwable) {
-                FileLog.e(t)
-            }
-        }
-        return filesControllerClass
-    }
+    private fun getControllerClass() = providerClass { controllerType }
+    private fun getInstallHelperClass() = providerClass { installHelper }
+    private fun getIntentsDispatcherClass() = providerClass { intentsDispatcher }
+    private fun getFilesControllerClass() = providerClass { filesController }
 
     private fun unwrapHookResult(result: Any?): HookResult {
         if (result == null) return HookResult.DEFAULT
         return try {
-            var m = hookResultCancelMethod
-            if (m == null) {
-                m = result.javaClass.getMethod("isCancel")
-                hookResultCancelMethod = m
-            }
-            var f = hookResultValueField
-            if (f == null) {
-                f = result.javaClass.getField("value")
-                hookResultValueField = f
-            }
-            val isCancel = m.invoke(result) as? Boolean ?: false
-            val strategy = result.javaClass.getField("strategy").get(result).toString()
-            val value = if (strategy == "MODIFY" || strategy == "MODIFY_FINAL") f.get(result) else null
+            val access = resultAccess?.takeIf { it.type === result.javaClass }
+                ?: ResultAccess(result.javaClass).also { resultAccess = it }
+            val isCancel = access.cancel.invoke(result) as? Boolean ?: false
+            val strategy = access.strategy.get(result)?.toString()
+            val value = if (strategy == "MODIFY" || strategy == "MODIFY_FINAL") access.value.get(result) else null
             HookResult(isCancel, value)
         } catch (t: Throwable) {
             FileLog.e(t)

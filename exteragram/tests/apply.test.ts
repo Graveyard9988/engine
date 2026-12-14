@@ -4,6 +4,16 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import * as overlay from "../lib/overlay.ts";
+import { manifestFor } from "../../bridge/prepare-host.ts";
+
+test("only the provider ships the built-in Python class resolver", () => {
+  const source = overlay.loadManifest(overlay.BUNDLE);
+  const targets = (provider: boolean) => manifestFor(source, provider).files!
+    .filter(file => /\/Python(EngineBridge|Provider)\.kt$/.test(file.target))
+    .map(file => path.basename(file.target)).sort();
+  expect(targets(false)).toEqual(["PythonEngineBridge.kt"]);
+  expect(targets(true)).toEqual(["PythonEngineBridge.kt", "PythonProvider.kt"]);
+});
 
 const quiet = <T>(body: () => T): T => {
   const log = console.log;

@@ -22,17 +22,8 @@ public class XposedBridge {
     private static final String TAG = "XposedBridge";
     private static final Object[] EMPTY_ARRAY = new Object[0];
     private static final Map<Member, HookInfo> hookRecords = new HashMap<>();
-    private static final Method callbackMethod;
     private static final Map<Member, PluginXposed.Layer> layers = new HashMap<>();
     private static final ThreadLocal<java.util.function.Function<Object[], Object>> currentNext = new ThreadLocal<>();
-
-    static {
-        try {
-            callbackMethod = HookInfo.class.getMethod("callback", Object[].class);
-        } catch (Throwable t) {
-            throw new RuntimeException("Failed to initialize", t);
-        }
-    }
 
     public XposedBridge() {
     }
@@ -46,24 +37,15 @@ public class XposedBridge {
         return PluginXposed.INSTANCE.ensureReady();
     }
 
-    private static Method hook0(Object owner, Member target, Method callback) {
+    private static Method hook0(HookInfo owner, Member target) {
         if (!isNativeReady()) {
             return null;
         }
         PluginXposed.Layer layer = (receiver, args, next) -> {
-            boolean isStatic = Modifier.isStatic(target.getModifiers());
-            Object[] full = args;
-            if (!isStatic) {
-                full = new Object[args.length + 1];
-                full[0] = receiver;
-                System.arraycopy(args, 0, full, 1, args.length);
-            }
             java.util.function.Function<Object[], Object> previous = currentNext.get();
             currentNext.set(next);
             try {
-                return callback.invoke(owner, (Object) full);
-            } catch (InvocationTargetException e) {
-                throw e.getCause();
+                return owner.dispatch(receiver, args);
             } finally {
                 currentNext.set(previous);
             }
@@ -130,7 +112,9 @@ public class XposedBridge {
     }
 
     public static boolean isHooked(Member method) {
-        return hookRecords.containsKey(method);
+        synchronized (hookRecords) {
+            return hookRecords.containsKey(method);
+        }
     }
 
     public static boolean makeClassInheritable(Class<?> clazz) {
@@ -155,7 +139,7 @@ public class XposedBridge {
             info = hookRecords.get(method);
             if (info == null) {
                 info = new HookInfo(method);
-                Method backup = hook0(info, method, callbackMethod);
+                Method backup = hook0(info, method);
                 if (backup == null) {
                     throw new IllegalStateException("Failed to hook method");
                 }
@@ -282,16 +266,14 @@ public class XposedBridge {
         }
 
         public Object callback(Object[] args) throws Throwable {
+            return isStatic ? dispatch(null, args) : dispatch(args[0], Arrays.copyOfRange(args, 1, args.length));
+        }
+
+        private Object dispatch(Object receiver, Object[] args) throws Throwable {
             XC_MethodHook.MethodHookParam param = new XC_MethodHook.MethodHookParam();
             param.method = method;
-            if (isStatic) {
-                param.thisObject = null;
-                param.args = args;
-            } else {
-                param.thisObject = args[0];
-                param.args = new Object[args.length - 1];
-                System.arraycopy(args, 1, param.args, 0, args.length - 1);
-            }
+            param.thisObject = receiver;
+            param.args = args;
             Object[] snapshot = callbacks.getSnapshot();
             int count = snapshot.length;
             if (count == 0) {

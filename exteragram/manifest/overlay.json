@@ -48,6 +48,10 @@
       ]
     },
     {
+      "source": "overlay/src/fork/helpers/plugins/PythonProvider.kt",
+      "target": "src/fork/helpers/plugins/PythonProvider.kt"
+    },
+    {
       "source": "overlay/src/fork/helpers/plugins/PythonEngineBridge.kt",
       "target": "src/fork/helpers/plugins/PythonEngineBridge.kt",
       "previous_sha256": [

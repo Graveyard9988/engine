@@ -1,3 +1,7 @@
+private fun pythonProviderAvailable() = ExternalPythonHost.available()
+
+private fun resolvePythonClass(name: String) = ExternalPythonHost.resolve(name)
+
 internal object ExternalPythonHost : ExternalEngines.PythonHost {
     @Volatile
     private var provider: ClassLoader? = null
