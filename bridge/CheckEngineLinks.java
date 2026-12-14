@@ -1,3 +1,4 @@
+import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
@@ -80,6 +81,11 @@ public final class CheckEngineLinks {
         if (type == null || !seen.add(type)) return false;
         var cls = host.get(type);
         if (cls == null) return inheritedFromPlatform(type, signature);
+        if (type.startsWith("Landroid/") && AccessFlags.SYNTHETIC.isSet(cls.getAccessFlags())
+                && Modifier.isInterface(cls.getAccessFlags())
+                && members.computeIfAbsent(type, this::declared).keySet().equals(Set.of("<clinit>()V"))) {
+            return inheritedFromPlatform(type, signature);
+        }
         Integer flags = members.computeIfAbsent(type, this::declared).get(signature);
         if (flags != null) return Modifier.isPublic(flags) || Modifier.isProtected(flags);
         if (signature.startsWith("<")) return false;
