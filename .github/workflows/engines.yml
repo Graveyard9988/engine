@@ -106,6 +106,25 @@ jobs:
             cmake;3.31.6
             ndk;27.2.12479018
 
+      - name: Cache native compilation
+        uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d
+        with:
+          key: ${{ runner.os }}-provider-ndk27-arm64-v8a
+          append-timestamp: true
+          max-size: 3G
+      - name: Cache Gradle dependencies and Rust tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+            ~/.cargo/registry
+            ~/.cargo/git
+            android/tools/entiny/target
+          key: ${{ runner.os }}-provider-deps-v1-${{ hashFiles('android/tools/entiny/Cargo.lock', 'android/tools/entiny/src/**', 'android/patches/**', 'exteragram/overlay/engine/engine.gradle') }}
+          restore-keys: |
+            ${{ runner.os }}-provider-deps-v1-
+
       - name: Check both SDKs
         run: |
           bun install --cwd inugram --frozen-lockfile --ignore-scripts
@@ -142,6 +161,8 @@ jobs:
         env:
           COMMIT_ID: ${{ inputs.android_commit }}
           INU_BUILD_TYPE: beta
+          CCACHE_COMPILERCHECK: content
+          CCACHE_BASEDIR: ${{ github.workspace }}/android/worktree
           ABI_FILTERS: arm64-v8a
         run: |
           cat > TMessagesProj_App/google-services.json <<'JSON'
@@ -149,6 +170,9 @@ jobs:
           JSON
           cp TMessagesProj_App/google-services.json TMessagesProj/google-services.json
           ./gradlew --no-daemon :TMessagesProj_App:assembleRelease
+
+      - name: Show native cache statistics
+        run: ccache -s
 
       - name: Pack libraries and verify them against the Android verifier
         run: |
