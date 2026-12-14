@@ -63,3 +63,20 @@ test('release excludes partial pairs and tags other than the reviewed host', asy
   catalog.engines.pop();
   await assert.rejects(sign(), /changed/);
 });
+
+test('signing a second architecture preserves arm64 and rejects changes to either pair', async t => {
+  const { dir, catalog, sign, key, out } = await fixture(t);
+  const original = structuredClone(catalog.engines);
+  for (const id of ['inugram', 'extera'])
+    await writeFile(join(dir, id + '-' + version + '-armeabi-v7a.egengine'), id + '32');
+  const arm = await prepare(dir, 'b'.repeat(40), version, catalog.sequence, now, 'armeabi-v7a');
+  catalog.engines.push(...arm.engines);
+  for (const i of [0, 3]) {
+    catalog.engines[i].size++;
+    await assert.rejects(sign(), /changed/);
+    catalog.engines[i].size--;
+  }
+  await sign();
+  const signed = verifyCatalog(await readFile(join(out, 'catalog.json')), await readFile(join(out, 'catalog.sig'), 'ascii'), key.publicKey, { now });
+  assert.deepEqual(signed.engines, [...original, ...arm.engines]);
+});

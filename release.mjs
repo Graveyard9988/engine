@@ -18,11 +18,12 @@ export function target(hostBuild, version) {
   return { hostBuild, version, releaseTag: 'engines-' + hostBuild, abi, hostApi: 1, minAndroidApi: 26, maxAndroidApi: 37 };
 }
 
-export async function prepare(directory, host, version, sequence, now = Math.floor(Date.now() / 1000)) {
-  const entry = target(host, version);
+export async function prepare(directory, host, version, sequence, now = Math.floor(Date.now() / 1000), architecture = abi) {
+  requireValue([abi, 'armeabi-v7a'].includes(architecture), 'Unsupported architecture');
+  const entry = { ...target(host, version), abi: architecture };
   const engines = [];
   for (const id of ids) {
-    const asset = [id, version, abi].join('-') + '.egengine';
+    const asset = [id, version, architecture].join('-') + '.egengine';
     const digest = await digestPackage(join(directory, asset));
     engines.push({ id, ...entry, asset, ...digest });
   }
@@ -34,6 +35,10 @@ export async function signPair(directory, output, catalog, privateKey, pinned, n
   const verified = verifyCatalog(bytes, signatureBase64, pinned, { now, minSequence: catalog.sequence });
   const { hostBuild, version } = verified.engines[0];
   const expected = await prepare(directory, hostBuild, version, catalog.sequence, catalog.generatedAt);
+  if (verified.engines.length === 4) {
+    const arm7 = await prepare(directory, verified.engines[2].hostBuild, version, catalog.sequence, catalog.generatedAt, 'armeabi-v7a');
+    expected.engines.push(...arm7.engines);
+  }
   requireValue(JSON.stringify(expected) === JSON.stringify(verified), 'Engine pair changed before signing');
   for (const entry of verified.engines) await verifyPackage(join(directory, entry.asset), entry);
   await mkdir(output, { mode: 0o700 });

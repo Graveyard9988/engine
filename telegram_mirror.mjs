@@ -8,9 +8,32 @@ const channel = '@entinyGramStorage';
 export async function publishMirror(catalog, signature, load, send) {
   const { engines } = JSON.parse(catalog);
   const host = engines[0].hostBuild;
-  if (!/^[a-f0-9]{40}$/.test(host) || engines.length !== 2) throw Error('Unexpected engine pair');
+  if (!/^[a-f0-9]{40}$/.test(host) || ![2, 4].includes(engines.length)) throw Error('Unexpected engine pair');
   const index = ['#eg' + host, catalog.toString('base64'), signature.trim()];
-  if (index.join('\n').length + 24 > 4096) throw Error('Telegram index too large');
+  if (index.join('\n').length + 48 > 4096) throw Error('Telegram index too large');
+  const groups = engines.length === 2 ? [engines] :
+    ['arm64-v8a', 'armeabi-v7a'].map(abi => engines.filter(e => e.abi === abi));
+  const albums = await Promise.all(groups.map(pair => prepareAlbum(pair, load)));
+  for (const album of albums) {
+    const messages = await send('sendMediaGroup', album);
+    for (const id of ['inugram', 'extera']) {
+      const file = album.get(id);
+      const post = messages.find(m => m.document?.file_name === file.name && m.document.file_size === file.size);
+      if (!Number.isSafeInteger(post?.message_id) || post.message_id <= 0 || index.includes(post.message_id))
+        throw Error('Missing Telegram document');
+      index.push(post.message_id);
+    }
+  }
+  const publish = lines => send('sendMessage', new URLSearchParams({
+    chat_id: channel, disable_notification: 'true', text: lines.join('\n'),
+  }));
+  if (groups.length === 2) await publish(index.slice(0, 5));
+  return publish(index);
+}
+
+async function prepareAlbum(engines, load) {
+  const host = engines[0]?.hostBuild;
+  if (engines.length !== 2 || !/^[a-f0-9]{40}$/.test(host)) throw Error('Unexpected engine pair');
   const album = new FormData();
   album.set('chat_id', channel);
   album.set('disable_notification', 'true');
@@ -27,16 +50,7 @@ export async function publishMirror(catalog, signature, load, send) {
     media.push({ type: 'document', media: 'attach://' + id });
   }
   album.set('media', JSON.stringify(media));
-  const messages = await send('sendMediaGroup', album);
-  for (const id of ids) {
-    const file = album.get(id);
-    const post = messages.find(m => m.document?.file_name === file.name && m.document.file_size === file.size);
-    if (!Number.isSafeInteger(post?.message_id) || post.message_id <= 0) throw Error('Missing Telegram document');
-    index.push(post.message_id);
-  }
-  return send('sendMessage', new URLSearchParams({
-    chat_id: channel, disable_notification: 'true', text: index.join('\n'),
-  }));
+  return album;
 }
 
 async function send(method, body) {

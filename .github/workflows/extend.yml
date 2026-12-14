@@ -1,0 +1,78 @@
+name: Extend the signed ARM64 catalog with a verified ARMv7 pair
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed ARMv7 verification run
+        type: string
+        required: true
+      digest:
+        description: Reviewed SHA-256 of the workflow artifact zip
+        type: string
+        required: true
+      android_commit:
+        description: Android revision used for the ARMv7 build
+        type: string
+        required: true
+      version:
+        description: Published stable version
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: engine-${{ inputs.android_commit }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: engine-signing
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      HOST: ${{ inputs.android_commit }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify source, artifact and package inventories
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run_id }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[a-f0-9]{40}$ && "$DIGEST" =~ ^[a-f0-9]{64}$ && "$RUN" =~ ^[0-9]+$ && "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -e '.path == ".github/workflows/engines.yml" and .head_branch == "main" and .event == "workflow_dispatch" and .conclusion == "success"'
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" | jq -er --arg name "engines-$HOST-armeabi-v7a" --arg digest "sha256:$DIGEST" '.artifacts[] | select(.name == $name and .digest == $digest and .expired == false) | .id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > pair.zip
+          echo "$DIGEST  pair.zip" | sha256sum -c -
+          mkdir previous arm7 packs
+          unzip -j pair.zip "inugram-$VERSION-armeabi-v7a.egengine" "extera-$VERSION-armeabi-v7a.egengine" -d arm7
+          ENGINE_ABI=armeabi-v7a python3 -B check_pair.py arm7 "$HOST" "$VERSION"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')" != "engines-$HOST"
+          gh release download --pattern 'catalog.*' --pattern '*-arm64-v8a.egengine' --dir previous
+          cp previous/*.egengine arm7/*.egengine packs/
+          test "$(find packs -type f | wc -l)" = 4
+      - name: Sign both architectures and verify the preserved pair
+        env:
+          ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
+        run: node extend_catalog.mjs
+      - name: Publish a new release without modifying the previous tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "engines-$HOST" --target "$GITHUB_SHA" --latest \
+            --title "plugin engines $VERSION · arm64 + armv7" \
+            --notes "android 8–17 · arm64-v8a and armeabi-v7a" \
+            packs/*.egengine signed/catalog.json signed/catalog.sig
+      - name: Mirror both pairs
+        env:
+          ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
+        run: |
+          test -n "$ENGINE_MIRROR_BOT_TOKEN"
+          node telegram_mirror.mjs

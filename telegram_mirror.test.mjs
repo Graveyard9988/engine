@@ -40,3 +40,25 @@ test('do not advertise incomplete uploads', async () => {
 test('reject altered engines before uploading', async () => {
   await assert.rejects(publishMirror(catalog, 'YWJj', () => Buffer.alloc(1), assert.fail), /differs/);
 });
+
+test('publish compatible and dual indexes only after both arm pairs arrive', async () => {
+  const rows = ['arm64-v8a', 'armeabi-v7a'].flatMap((abi, i) => engines.map(e => {
+    const asset = e.asset.replace('arm64-v8a', abi);
+    return { ...e, abi, hostBuild: i ? 'b'.repeat(40) : hostBuild, asset, size: load(asset).length,
+      sha256: createHash('sha256').update(load(asset)).digest('hex') };
+  }));
+  const signed = Buffer.from(JSON.stringify({ engines: rows }));
+  const posts = [];
+  let id = 10;
+  await publishMirror(signed, 'YWJj', load, async (method, body) => {
+    if (method === 'sendMediaGroup') return ['extera', 'inugram'].map(key => ({
+      message_id: ++id, document: { file_name: body.get(key).name, file_size: body.get(key).size },
+    }));
+    assert.equal(id, 14);
+    posts.push(body.get('text').split('\n'));
+  });
+  assert.deepEqual(posts[0], ['#eg' + hostBuild, signed.toString('base64'), 'YWJj', '12', '11']);
+  assert.deepEqual(posts[1], [...posts[0], '14', '13']);
+  rows[3].sha256 = '0'.repeat(64);
+  await assert.rejects(publishMirror(Buffer.from(JSON.stringify({ engines: rows })), 'YWJj', load, assert.fail), /differs/);
+});
