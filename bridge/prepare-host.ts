@@ -20,6 +20,8 @@ export function manifestFor(source: Manifest, provider: boolean): Manifest {
   const player = hostJava + "org/telegram/ui/Components/VideoPlayer.java";
   const insert = (path: string, before: string, lines: string) =>
     manifest.edits!.push({ path, before, after: before + "\n" + lines });
+  insert("worktree/TMessagesProj_App/build.gradle", "            include 'jni/arm64-v8a/libshadowhook_nothing.so'",
+    "            include 'jni/armeabi-v7a/libshadowhook_nothing.so'");
   insert(viewer, "import android.content.Intent;", [
     "import androidx.media3.common.text.CueGroup;",
     "import com.exteragram.messenger.components.ChooseSubtitlesLayout;",

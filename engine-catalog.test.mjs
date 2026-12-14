@@ -52,7 +52,7 @@ for (const [name, change] of [
   ['different exact host build', { hostBuild: 'other-host' }],
   ['different host API', { hostApi: 2 }],
   ['wrong process ABI', { abi: 'x86_64' }],
-  ['unsupported ABI', { abi: 'armeabi-v7a' }],
+  ['unsupported ABI', { abi: 'mips' }],
   ['Android outside signed interval', { androidApi: 38 }],
   ['engine not in catalog', { engineId: 'inugram' }],
   ['unrecognized engine', { engineId: 'untrusted' }],

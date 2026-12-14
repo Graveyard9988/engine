@@ -5,7 +5,7 @@ import java.security.*;
 import java.util.*;
 
 public final class PackRuntimeFiles {
-    public static final String ABI = "arm64-v8a";
+    public final String abi;
     public static final String[] NATIVE_ORDER = {
         "libc++_shared.so", "libcrypto_python.so", "libssl_python.so",
         "libsqlite3_python.so", "libcrypto_chaquopy.so", "libssl_chaquopy.so",
@@ -14,18 +14,20 @@ public final class PackRuntimeFiles {
     private static final long MAX_BYTES = 128L * 1024 * 1024;
     private final File stage;
 
-    public PackRuntimeFiles(File stage) throws IOException {
+    public PackRuntimeFiles(File stage, String abi) throws IOException {
+        if (!"arm64-v8a".equals(abi) && !"armeabi-v7a".equals(abi)) throw new IOException("Invalid architecture");
+        this.abi = abi;
         this.stage = stage.getCanonicalFile();
         if (!this.stage.isDirectory()) throw new IOException("Missing runtime stage");
     }
 
     public File nativeDirectory() throws IOException {
-        return directory("jni/" + ABI);
+        return directory("jni/" + abi);
     }
 
     public File nativeLibrary(String name) throws IOException {
         if (!Arrays.asList(NATIVE_ORDER).contains(name)) throw new IOException("Unknown native library");
-        return file("jni/" + ABI + "/" + name, false);
+        return file("jni/" + abi + "/" + name, false);
     }
 
     public File asset(String path) throws IOException {
@@ -53,30 +55,30 @@ public final class PackRuntimeFiles {
                 throw new IOException("Asset digest mismatch");
         }
         for (String required : new String[] {
-                "bootstrap.imy", "stdlib-common.imy", "stdlib-" + ABI + ".imy",
+                "bootstrap.imy", "stdlib-common.imy", "stdlib-" + abi + ".imy",
                 "requirements-common.imy", "app.imy", "cacert.pem",
-                "bootstrap-native/" + ABI + "/java/chaquopy.so"}) {
+                "bootstrap-native/" + abi + "/java/chaquopy.so"}) {
             if (!inventory.containsKey(required)) throw new IOException("Unlisted required runtime asset");
         }
         asset("chaquopy/bootstrap.imy");
         asset("chaquopy/stdlib-common.imy");
-        asset("chaquopy/stdlib-" + ABI + ".imy");
+        asset("chaquopy/stdlib-" + abi + ".imy");
         asset("chaquopy/requirements-common.imy");
         asset("chaquopy/app.imy");
         asset("chaquopy/cacert.pem");
-        asset("chaquopy/bootstrap-native/" + ABI + "/java/chaquopy.so");
+        asset("chaquopy/bootstrap-native/" + abi + "/java/chaquopy.so");
         for (String library : NATIVE_ORDER) nativeLibrary(library);
     }
 
     public String bootstrapPath() throws IOException {
         return asset("chaquopy/stdlib-common.imy").getPath() + File.pathSeparator
             + asset("chaquopy/bootstrap.imy").getPath() + File.pathSeparator
-            + directory("assets/chaquopy/bootstrap-native/" + ABI).getPath();
+            + directory("assets/chaquopy/bootstrap-native/" + abi).getPath();
     }
 
     public void requireNativeReadOnly() throws IOException {
         for (String library : NATIVE_ORDER) requireReadOnly(nativeLibrary(library));
-        requireReadOnly(asset("chaquopy/bootstrap-native/" + ABI + "/java/chaquopy.so"));
+        requireReadOnly(asset("chaquopy/bootstrap-native/" + abi + "/java/chaquopy.so"));
     }
 
     public static void requireReadOnly(File file) throws IOException {

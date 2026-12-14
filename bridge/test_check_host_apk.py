@@ -67,9 +67,13 @@ class HostTests(unittest.TestCase):
             with self.subTest(size=len(data)), self.assertRaisesRegex(ValueError, "Unexpected ShadowHook"):
                 host.verify(self.apk)
 
-    def test_32bit_does_not_require_probe(self):
+    def test_arm7_requires_probe(self):
         self.write(host.BRIDGE, **{"lib/armeabi-v7a/libplugin_analyzer_android.so": b"scanner"})
-        self.assertEqual(host.verify(self.apk), len(host.BRIDGE))
+        with self.assertRaisesRegex(ValueError, "Missing ARMv7 ShadowHook"):
+            host.verify(self.apk)
+        self.write(host.BRIDGE, **{host.ARM7_PROBE: bytes(704)})
+        with self.assertRaisesRegex(ValueError, "Unexpected ShadowHook"):
+            host.verify(self.apk)
 
     def test_split_dex(self):
         self.write(host.BRIDGE, **{"classes10.dex": dex({b"Lexample/Client;"})})
@@ -92,7 +96,7 @@ class HostTests(unittest.TestCase):
 
     def test_rejects_runtime_payload(self):
         for name in ["assets/chaquopy/file", "assets/extera.egengine", "renamed/stdlib.imy",
-                     "lib/armeabi-v7a/libshadowhook_nothing.so", "assets/libshadowhook_nothing.so",
+                     "lib/x86/libshadowhook_nothing.so", "assets/libshadowhook_nothing.so",
                      *("lib/arm64-v8a/" + lib for lib in host.LIBRARIES if lib != "libshadowhook_nothing.so")]:
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "Engine bundled"):
                 host.check_host([name], host.BRIDGE)

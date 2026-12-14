@@ -10,27 +10,36 @@ import zipfile
 import pack_inugram_engine as pack
 
 
-def elf_fixture(name, exports=(), needed=("libc.so",), machine=183, soname=True):
+def elf_fixture(name, exports=(), needed=("libc.so",), machine=183, soname=True, arm7=False):
     names = sorted(set(exports) | set(needed) | ({name} if soname else set()))
     strings = bytearray(b"\0"); indexes = {}
     for value in names:
         indexes[value] = len(strings);strings.extend(value.encode()+b"\0")
-    symbols = bytearray(24)
+    symbols = bytearray(16 if arm7 else 24)
     for value in sorted(set(exports)):
-        symbols.extend(struct.pack("<IBBHQQ",indexes[value],0x12,0,1,0,0))
+        symbols.extend(struct.pack("<IIIBBH", indexes[value], 0, 0, 0x12, 0, 1) if arm7 else
+                       struct.pack("<IBBHQQ", indexes[value], 0x12, 0, 1, 0, 0))
     dynamic = bytearray()
     for value in needed:
-        dynamic.extend(struct.pack("<qQ",1,indexes[value]))
+        dynamic.extend(struct.pack("<iI" if arm7 else "<qQ",1,indexes[value]))
     if soname:
-        dynamic.extend(struct.pack("<qQ",14,indexes[name]))
-    dynamic.extend(struct.pack("<qQ",0,0))
+        dynamic.extend(struct.pack("<iI" if arm7 else "<qQ",14,indexes[name]))
+    dynamic.extend(struct.pack("<iI" if arm7 else "<qQ",0,0))
     result=bytearray(120)
     offsets=[]
     for block in (strings,symbols,dynamic):
         while len(result)%8:result.append(0)
         offsets.append(len(result));result.extend(block)
     while len(result)%8:result.append(0)
-    shoff=len(result);result.extend(bytes(4*64))
+    shoff = len(result)
+    if arm7:
+        result.extend(bytes(4 * 40))
+        struct.pack_into("<16sHHI3II6H", result, 0, b"\x7fELF\x01\x01\x01", 3, machine, 1, 0, 52, shoff, 0, 52, 32, 1, 40, 4, 0)
+        struct.pack_into("<8I", result, 52, 1, 0, 0, 0, len(result), len(result), 7, 4096)
+        for i, (kind, block, offset, link, size) in enumerate(zip((3, 11, 6), (strings, symbols, dynamic), offsets, (0, 1, 1), (0, 16, 8)), 1):
+            struct.pack_into("<10I", result, shoff + i * 40, 0, kind, 2, offset, offset, len(block), link, 0, 4, size)
+        return bytes(result)
+    result.extend(bytes(4*64))
     struct.pack_into("<16sHHIQQQIHHHHHH",result,0,b"\x7fELF\x02\x01\x01"+bytes(9),
                      3,machine,1,0,64,shoff,0,64,56,1,64,4,0)
     struct.pack_into("<IIQQQQQQ",result,64,1,7,0,0,0,len(result),len(result),4096)
@@ -53,6 +62,18 @@ def write_payload(root,files):
 
 
 class NativePackTests(unittest.TestCase):
+    def test_arm7_accepts_only_arm32_and_checks_jni(self):
+        with patch.object(pack, "ABI", "armeabi-v7a"), patch("pack_extera_engine.ABI", "armeabi-v7a"):
+            files = {f"jni/armeabi-v7a/{n}": elf_fixture(n, pack.REQUIRED_JNI if n == "libinu_native.so" else (),
+                     machine=40, arm7=True) for n in pack.NATIVE_NAMES}
+            pack.validate(files)
+            for wrong in (elf_fixture("libinu_native.so", pack.REQUIRED_JNI),
+                          elf_fixture("libinu_native.so", pack.REQUIRED_JNI, machine=3, arm7=True),
+                          elf_fixture("libinu_native.so", machine=40, arm7=True)):
+                files["jni/armeabi-v7a/libinu_native.so"] = wrong
+                with self.assertRaises(pack.InvalidPack):
+                    pack.validate(files)
+
     def test_native_fixture_inventory(self):
         result=pack.validate(payload())
         self.assertEqual(result['libinu_native.so']['jniExports'],3)

@@ -78,7 +78,8 @@ public final class EngineSmoke {
 
     private static void unpack(Path file, Path dir, String id, String host, String version) throws Exception {
         try (var input = Files.newInputStream(file)) {
-            EngineArchive.unpack(input, dir.toFile(), id, host, version);
+            new EngineArchive(System.getenv().getOrDefault("ENGINE_ABI", "arm64-v8a"))
+                    .unpack(input, dir.toFile(), id, host, version);
         }
     }
 

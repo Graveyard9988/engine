@@ -10,6 +10,8 @@
 
 two optional plugin engines for entinyGram. install either one, or both, from **Settings → Plugins** on arm64 devices running Android 8 through API 37. downloads are public.
 
+armv7 builds are for verification only. select `armeabi-v7a` with publishing and release updates disabled to build both packages as a separate workflow artifact. the public catalog stays unchanged.
+
 | engine | write plugins | try them on a device |
 | --- | --- | --- |
 | inugram | [JavaScript and TypeScript](inugram/docs/README.md) | [inu cli](inugram/cli/) |

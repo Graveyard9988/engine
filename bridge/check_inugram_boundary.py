@@ -163,7 +163,9 @@ def check_snapshot(snapshot):
             'listOf("libshadowhook.so", "liblsplant.so")' in runtime and
             'InuExternalRuntime.activeHookLibraries()' in hooks,
             'Let ShadowHook open its initialization probe on first use')
-    require('abi != "arm64-v8a" || !Process.is64Bit()' in runtime, 'External test runtime must be ARM64-only')
+    require('abi != (if (Process.is64Bit()) "arm64-v8a" else "armeabi-v7a")' in runtime and
+            "Build.SUPPORTED_32_BIT_ABIS" in runtime and "Build.SUPPORTED_64_BIT_ABIS" in runtime,
+            'Only enable ARM engines matching the process bitness')
     require('marker.createNewFile()' in runtime and 'FileOutputStream(marker).use { it.fd.sync() }' in runtime,
             'The startup marker must be written durably')
     start = runtime.find('begin(failedBoot)')

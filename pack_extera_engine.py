@@ -15,7 +15,9 @@ import zlib
 
 MAX_TOTAL = 128 * 1024 * 1024
 MAX_FILES = 20000
-ABI = "arm64-v8a"
+ABI = os.environ.get("ENGINE_ABI", "arm64-v8a")
+if ABI not in ("arm64-v8a", "armeabi-v7a"):
+    raise ValueError("Unsupported engine ABI")
 REQUIRED_CLASSES = {
     "Lapp/exteraless/plugins/PluginsController;",
     "Lapp/exteraless/plugins/PythonPluginsEngine;",
@@ -116,9 +118,10 @@ def defined_classes(data):
     return result
 
 def check_elf(data, name):
-    require(len(data) >= 64 and data[:4] == b"\x7fELF" and data[4:7] == b"\x02\x01\x01",
-            f"not ELF64 little-endian: {name}")
-    require(struct.unpack_from("<HH", data, 16) == (3, 183), f"not arm64 shared ELF: {name}")
+    size, kind, machine = (52, 1, 40) if ABI == "armeabi-v7a" else (64, 2, 183)
+    require(len(data) >= size and data[:4] == b"\x7fELF" and data[4:7] == bytes((kind, 1, 1)),
+            f"not little-endian ELF for {ABI}: {name}")
+    require(struct.unpack_from("<HH", data, 16) == (3, machine), f"not {ABI} shared ELF: {name}")
 
 def collect(root):
     require(root.is_dir() and not root.is_symlink(), "input must be a real directory")
@@ -131,7 +134,7 @@ def collect(root):
         require(path.is_file(), f"non-regular input: {path}")
         name = safe_path(path.relative_to(root).as_posix())
         require(re.fullmatch(r"dex/classes(?:[2-9]|[1-9][0-9]+)?\.dex", name)
-                or re.fullmatch(r"jni/arm64-v8a/[A-Za-z0-9_.+-]+\.so", name)
+                or re.fullmatch(rf"jni/{ABI}/[A-Za-z0-9_.+-]+\.so", name)
                 or name.startswith("assets/chaquopy/"), f"unexpected payload path: {name}")
         total += path.stat().st_size
         require(total <= MAX_TOTAL and len(result) < MAX_FILES, "pack inputs exceed size/count limit")
@@ -183,7 +186,7 @@ def validate(files):
                 raise InvalidPack(f"invalid Chaquopy archive: {name}") from exc
         if name.endswith(".so"):
             check_elf(data, name)
-        require(not any(part in ("x86", "x86_64", "armeabi-v7a") for part in PurePosixPath(name).parts),
+        require(not any(part != ABI and part in ("x86", "x86_64", "armeabi-v7a", "arm64-v8a") for part in PurePosixPath(name).parts),
                 f"foreign ABI payload: {name}")
     missing = sorted(f"jni/{ABI}/{n}" for n in NATIVE_NAMES if f"jni/{ABI}/{n}" not in files)
     require(not missing, "missing native runtime files: " + ", ".join(missing))

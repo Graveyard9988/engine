@@ -20,8 +20,8 @@ afterEvaluate {
     def target = commonClass.getField('PYTHON_VERSIONS').get(null).find { it.key.startsWith(pythonVersion + '.') }
     if (target == null) throw new GradleException("Chaquopy has no Python ${pythonVersion} runtime")
     def abis = android.defaultConfig.ndk.abiFilters.sort(false)
-    if (abis.isEmpty() || abis.any { !(it in ['arm64-v8a', 'x86_64']) }) {
-        throw new GradleException('Python plugins require ABI_FILTERS=arm64-v8a or x86_64')
+    if (abis.isEmpty() || abis.any { !(it in ['arm64-v8a', 'armeabi-v7a', 'x86_64']) }) {
+        throw new GradleException('Python plugins require ABI_FILTERS=arm64-v8a, armeabi-v7a or x86_64')
     }
     def runtimeOutput = layout.buildDirectory.dir('exteraPython/runtime').get().asFile
     def runtimeTasks = abis.collect { abi ->
@@ -69,7 +69,7 @@ afterEvaluate {
     def stlAbis = android.defaultConfig.ndk.abiFilters.sort(false)
     def stlTask = tasks.register('copyEntinySharedStl') {
         doLast {
-            def triples = ['arm64-v8a': 'aarch64-linux-android', 'x86_64': 'x86_64-linux-android']
+            def triples = ['armeabi-v7a': 'arm-linux-androideabi', 'arm64-v8a': 'aarch64-linux-android', 'x86_64': 'x86_64-linux-android']
             def ndk = androidComponents.sdkComponents.ndkDirectory.get().asFile
             stlAbis.each { abi ->
                 def source = fileTree(ndk) {

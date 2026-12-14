@@ -11,6 +11,11 @@ on:
         description: Engine version (for example 1.0.0)
         type: string
         required: true
+      abi:
+        description: Target architecture (ARMv7 is verification only)
+        type: choice
+        options: [arm64-v8a, armeabi-v7a]
+        default: arm64-v8a
       update_existing:
         description: Update an existing release for this Android build
         type: boolean
@@ -42,7 +47,15 @@ jobs:
           persist-credentials: false
 
       - name: Validate release inputs
+        env:
+          ABI: ${{ inputs.abi }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
+          case "$ABI" in
+            arm64-v8a) ;;
+            armeabi-v7a) test "$PUBLISH" = false && test "$UPDATE_EXISTING" = false || exit 1 ;;
+            *) exit 1 ;;
+          esac
           node --input-type=module -e 'import {target} from "./release.mjs"; target(process.env.HOST, process.env.VERSION)'
           node --test *.test.mjs
           python3 -B -m unittest discover -s . -p 'test_*.py'
@@ -109,7 +122,7 @@ jobs:
       - name: Cache native compilation
         uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d
         with:
-          key: ${{ runner.os }}-provider-ndk27-arm64-v8a
+          key: ${{ runner.os }}-provider-ndk27-${{ inputs.abi }}
           append-timestamp: true
           max-size: 3G
       - name: Cache Gradle dependencies and Rust tools
@@ -149,7 +162,7 @@ jobs:
           echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
           cargo install cargo-ndk --version 4.1.2 --locked
           for project in worktree/TMessagesProj/jni/rust-bundle src/native worktree/TMessagesProj/jni/gram-wallet; do
-            (cd "$project" && rustup target add aarch64-linux-android && cargo --version && rustc --version)
+            (cd "$project" && rustup target add ${{ inputs.abi == 'armeabi-v7a' && 'armv7-linux-androideabi' || 'aarch64-linux-android' }} && cargo --version && rustc --version)
           done
           python -m pip install libclang==18.1.1
           echo "LIBCLANG_PATH=$(python -c 'import clang,os; print(os.path.join(os.path.dirname(clang.__file__), "native"))')" >> "$GITHUB_ENV"
@@ -163,7 +176,7 @@ jobs:
           INU_BUILD_TYPE: beta
           CCACHE_COMPILERCHECK: content
           CCACHE_BASEDIR: ${{ github.workspace }}/android/worktree
-          ABI_FILTERS: arm64-v8a
+          ABI_FILTERS: ${{ inputs.abi }}
         run: |
           cat > TMessagesProj_App/google-services.json <<'JSON'
           {"project_info":{"project_number":"100000000001","project_id":"engine-provider"},"client":[{"client_info":{"mobilesdk_app_id":"1:100000000001:android:0000000000000000","android_client_info":{"package_name":"ua.entaytion.entinygram"}},"api_key":[{"current_key":"unused-provider-placeholder"}]}],"configuration_version":"1"}
@@ -175,6 +188,8 @@ jobs:
         run: ccache -s
 
       - name: Pack libraries and verify them against the Android verifier
+        env:
+          ENGINE_ABI: ${{ inputs.abi }}
         run: |
           mapfile -t runtime < <(find "$HOME/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0" -type f -name 'chaquopy_java-17.2.0.jar')
           test "${#runtime[@]}" = 1
@@ -186,14 +201,14 @@ jobs:
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: engines-${{ inputs.android_commit }}
+          name: engines-${{ inputs.android_commit }}-${{ inputs.abi }}
           path: packs/*.egengine
           if-no-files-found: error
           retention-days: 7
 
   release:
     needs: build
-    if: inputs.publish && github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
+    if: inputs.publish && inputs.abi == 'arm64-v8a' && github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
     environment: engine-signing
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -205,7 +220,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: engines-${{ inputs.android_commit }}
+          name: engines-${{ inputs.android_commit }}-${{ inputs.abi }}
           path: packs
       - name: Check the exact pair again
         run: python3 -B check_pair.py packs "$HOST" "$VERSION"

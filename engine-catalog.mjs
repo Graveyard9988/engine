@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 export const LIMITS = Object.freeze({ catalogBytes: 64 * 1024, packageBytes: 128 * 1024 * 1024, entries: 64 });
 export const FIRST_PARTY_REPO = 'entinyGram/engine';
 const ENGINE_IDS = new Set(['extera', 'inugram']);
-const ABIS = new Set(['arm64-v8a', 'x86_64']);
+const ABIS = new Set(['arm64-v8a', 'armeabi-v7a', 'x86_64']);
 const CATALOG_KEYS = ['schema', 'sequence', 'generatedAt', 'expiresAt', 'engines'];
 const ENTRY_KEYS = ['id', 'version', 'hostBuild', 'hostApi', 'abi', 'minAndroidApi', 'maxAndroidApi', 'releaseTag', 'asset', 'sha256', 'size'];
 const token = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;

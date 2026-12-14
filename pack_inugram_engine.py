@@ -26,19 +26,29 @@ REQUIRED_JNI = frozenset("Java_desu_inugram_helpers_plugins_QuickJs_" + name
 
 def elf_metadata(data, filename):
     check_elf(data, filename)
-    values = struct.unpack_from("<16sHHIQQQIHHHHHH", data)
+    arm7 = ABI == "armeabi-v7a"
+    header = struct.Struct("<16sHHI3II6H" if arm7 else "<16sHHIQQQIHHHHHH")
+    program = struct.Struct("<8I" if arm7 else "<IIQQQQQQ")
+    section_header = struct.Struct("<10I" if arm7 else "<IIQQQQIIQQ")
+    symbol = struct.Struct("<IIIBBH" if arm7 else "<IBBHQQ")
+    dyn = struct.Struct("<iI" if arm7 else "<qQ")
+    values = header.unpack_from(data)
     _, _, _, version, _, phoff, shoff, _, ehsize, phentsize, phnum, shentsize, shnum, _ = values
-    require(version == 1 and ehsize == 64 and phentsize == 56 and 0 < phnum <= 1000
-            and phoff >= 64 and phoff + phnum * 56 <= len(data), "invalid ELF program table")
-    require(shentsize == 64 and 0 < shnum <= 10000 and shoff >= 64
-            and shoff + shnum * 64 <= len(data), "ELF section table required for export audit")
+    require(version == 1 and ehsize == header.size and phentsize == program.size and 0 < phnum <= 1000
+            and phoff >= ehsize and phoff + phnum * phentsize <= len(data), "invalid ELF program table")
+    require(shentsize == section_header.size and 0 < shnum <= 10000 and shoff >= ehsize
+            and shoff + shnum * shentsize <= len(data), "ELF section table required for export audit")
     load_found = False
     for i in range(phnum):
-        kind, _, offset, _, _, size, memsize, _ = struct.unpack_from("<IIQQQQQQ", data, phoff+i*56)
+        row = program.unpack_from(data, phoff + i * phentsize)
+        if arm7:
+            kind, offset, _, _, size, memsize, _, _ = row
+        else:
+            kind, _, offset, _, _, size, memsize, _ = row
         require(offset + size <= len(data) and size <= memsize, "ELF segment out of bounds")
         load_found |= kind == 1 and size > 0
     require(load_found, "missing ELF load segment")
-    sections = [struct.unpack_from("<IIQQQQIIQQ", data, shoff+i*64) for i in range(shnum)]
+    sections = [section_header.unpack_from(data, shoff + i * shentsize) for i in range(shnum)]
     for section in sections:
         if section[1] != 8:
             require(section[4] + section[5] <= len(data), "ELF section out of bounds")
@@ -60,17 +70,21 @@ def elf_metadata(data, filename):
     dynamic = [s for s in sections if s[1] == 6]
     require(len(symtables) == 1 and len(dynamic) == 1, "expected one ELF dynsym and dynamic table")
     section = symtables[0]; strings = linked_strings(section)
-    require(section[9] == 24 and section[5] % 24 == 0 and section[5] // 24 <= 2_000_000,
+    require(section[9] == symbol.size and section[5] % symbol.size == 0 and section[5] // symbol.size <= 2_000_000,
             "invalid ELF dynamic symbols")
-    for offset in range(section[4], section[4]+section[5],24):
-        name, info, other, index, _, _ = struct.unpack_from("<IBBHQQ",data,offset)
+    for offset in range(section[4], section[4]+section[5], symbol.size):
+        row = symbol.unpack_from(data, offset)
+        if arm7:
+            name, _, _, info, other, index = row
+        else:
+            name, info, other, index, _, _ = row
         if name and index and info >> 4 in (1,2) and other & 3 in (0,3):
             symbols.add(string(strings,name))
     section = dynamic[0]; strings = linked_strings(section)
-    require(section[5] % 16 == 0, "invalid ELF dynamic entries")
+    require(section[5] % dyn.size == 0, "invalid ELF dynamic entries")
     terminated = False
-    for offset in range(section[4], section[4]+section[5],16):
-        tag,value = struct.unpack_from("<qQ",data,offset)
+    for offset in range(section[4], section[4]+section[5], dyn.size):
+        tag, value = dyn.unpack_from(data, offset)
         if tag == 0:
             terminated = True; break
         if tag in (1,14):

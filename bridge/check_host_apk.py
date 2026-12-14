@@ -17,6 +17,7 @@ RUNTIMES = (
     b"Ldesu/inugram/ui/settings/PythonEngineSettingsActivity", b"Ldesu/inugram/ui/settings/PythonEnginePluginList",
     b"Ldesu/inugram/ui/settings/PythonPluginPermissionsActivity", b"Ldesu/inugram/ui/settings/PythonPluginSettingsActivity",
 )
+ARM7_PROBE = "lib/armeabi-v7a/libshadowhook_nothing.so"
 SHADOWHOOK_PROBE = "lib/arm64-v8a/libshadowhook_nothing.so"
 SHADOWHOOK_PROBE_SHA256 = "f2cc6a6f94d7361be915daafff1d25b7b3af34972e7308ac540982cfd608bd32"
 LIBRARIES = {
@@ -95,12 +96,16 @@ def read_classes(archive, pattern):
 
 
 def check_probe(archive):
-    if not any(name.startswith("lib/arm64-v8a/") for name in archive.namelist()):
-        return
-    require(SHADOWHOOK_PROBE in archive.namelist(), "Missing ARM64 ShadowHook initialization probe")
-    info = archive.getinfo(SHADOWHOOK_PROBE)
-    require(info.file_size == 1112 and hashlib.sha256(archive.read(info)).hexdigest() == SHADOWHOOK_PROBE_SHA256,
-            "Unexpected ShadowHook initialization probe")
+    for path, size, digest, arch in (
+        (SHADOWHOOK_PROBE, 1112, SHADOWHOOK_PROBE_SHA256, "ARM64"),
+        (ARM7_PROBE, 704, "6975ae37551113e93937b5f5d924378ed91b6f7d97d8f2dd8fd0851e65a1168f", "ARMv7"),
+    ):
+        if not any(name.startswith(path.rsplit("/", 1)[0] + "/") for name in archive.namelist()):
+            continue
+        require(path in archive.namelist(), f"Missing {arch} ShadowHook initialization probe")
+        info = archive.getinfo(path)
+        require(info.file_size == size and hashlib.sha256(archive.read(info)).hexdigest() == digest,
+                "Unexpected ShadowHook initialization probe")
 
 
 SUBTITLE_BRIDGE = {
@@ -115,7 +120,7 @@ SUBTITLE_BRIDGE = {
 def check_host(names, classes):
     require(len(set(names)) == len(names), "Duplicate APK path")
     for name in names:
-        if name == SHADOWHOOK_PROBE:
+        if name in (SHADOWHOOK_PROBE, ARM7_PROBE):
             continue
         require(not name.startswith("assets/chaquopy/") and name.rsplit("/", 1)[-1] not in LIBRARIES
                 and not name.endswith((".egengine", ".imy")), f"Engine bundled in APK: {name}")

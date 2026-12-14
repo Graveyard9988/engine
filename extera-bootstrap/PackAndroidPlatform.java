@@ -20,13 +20,13 @@ public final class PackAndroidPlatform extends Python.Platform {
     private final JSONObject build;
     private final String bootstrap;
 
-    private PackAndroidPlatform(Context host, File stage, String fingerprint) throws Exception {
+    private PackAndroidPlatform(Context host, File stage, String fingerprint, String abi) throws Exception {
         this.fingerprint = fingerprint;
         File privateRoot = host.getNoBackupFilesDir().getCanonicalFile();
         File runtimeRoot = stage.getCanonicalFile();
         if (!runtimeRoot.getPath().startsWith(privateRoot.getPath() + File.separator))
             throw new IOException("Runtime must be staged in private no-backup storage");
-        files = new PackRuntimeFiles(stage);
+        files = new PackRuntimeFiles(stage, abi);
         build = new JSONObject(readUtf8(files.asset("chaquopy/build.json"), 1024 * 1024));
         if (!"3.11".equals(build.getString("python_version")))
             throw new IOException("Expected Python 3.11");
@@ -47,9 +47,9 @@ public final class PackAndroidPlatform extends Python.Platform {
     public static synchronized void start(Context host, File verifiedStage, String fingerprint, String abi) throws Exception {
         if (fingerprint == null || !fingerprint.matches("[0-9a-f]{64}"))
             throw new IllegalArgumentException("Expected signed archive SHA-256");
-        if (!PackRuntimeFiles.ABI.equals(abi) || !android.os.Process.is64Bit()
+        if (!(android.os.Process.is64Bit() ? "arm64-v8a" : "armeabi-v7a").equals(abi)
                 || !Arrays.asList(Build.SUPPORTED_ABIS).contains(abi))
-            throw new IllegalArgumentException("ARM64 runtime required");
+            throw new IllegalArgumentException("ARM runtime must match the process");
         if (PackAndroidPlatform.class.getClassLoader() != Python.class.getClassLoader())
             throw new IllegalStateException("Chaquopy classes must belong to the engine classloader");
         if (Python.isStarted()) {
@@ -59,7 +59,7 @@ public final class PackAndroidPlatform extends Python.Platform {
             throw new IllegalStateException("Another Python runtime is active; restart required");
         }
         if (attempted) throw new IllegalStateException("Runtime boot was attempted; restart required");
-        PackAndroidPlatform platform = new PackAndroidPlatform(host, verifiedStage, fingerprint);
+        PackAndroidPlatform platform = new PackAndroidPlatform(host, verifiedStage, fingerprint, abi);
         attempted = true;
         AndroidPlatform.ABI = abi;
         for (String library : PackRuntimeFiles.NATIVE_ORDER) {
@@ -73,7 +73,7 @@ public final class PackAndroidPlatform extends Python.Platform {
     }
 
     @Override public void onStart(Python python) {
-        String[] appPath = {"app", "requirements", "stdlib-" + PackRuntimeFiles.ABI};
+        String[] appPath = {"app", "requirements", "stdlib-" + files.abi};
         python.getModule("java.android").callAttr("initialize", context, build, appPath);
     }
 

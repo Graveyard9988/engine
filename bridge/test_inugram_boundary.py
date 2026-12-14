@@ -101,7 +101,7 @@ class InugramBoundaryTests(unittest.TestCase):
         self.reject_change('runtime', 'repository.installedInuStage()', 'File("/tmp")')
 
     def test_no_x86_external_native_runtime(self):
-        self.reject_change('runtime', 'abi != "arm64-v8a"', 'abi != "x86_64"')
+        self.reject_change('runtime', 'else "armeabi-v7a"', 'else "x86"')
 
     def test_crash_marker_precedes_load(self):
         self.reject_change('runtime', 'marker.createNewFile()', 'true')

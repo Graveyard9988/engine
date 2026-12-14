@@ -21,13 +21,14 @@ public class PackRuntimeFilesTest {
     public static void main(String[] args) throws Exception {
         Path scratch = Paths.get(args[0]).toRealPath();
         Path root = Files.createTempDirectory(scratch, "java-files-test-");
+        String abi = System.getenv().getOrDefault("ENGINE_ABI", "arm64-v8a");
         Path stage = root.resolve("stage");
         Files.createDirectories(stage);
         Map<String,String> inventory = new HashMap<>();
         String[] assets = {
-            "bootstrap.imy", "stdlib-common.imy", "stdlib-arm64-v8a.imy",
+            "bootstrap.imy", "stdlib-common.imy", "stdlib-" + abi + ".imy",
             "requirements-common.imy", "app.imy", "cacert.pem",
-            "bootstrap-native/arm64-v8a/java/chaquopy.so"
+            "bootstrap-native/" + abi + "/java/chaquopy.so"
         };
         for (String name : assets) {
             Path file = stage.resolve("assets/chaquopy/" + name);
@@ -36,10 +37,10 @@ public class PackRuntimeFilesTest {
             Files.write(file, data); inventory.put(name, hash(data));
         }
         for (String name : PackRuntimeFiles.NATIVE_ORDER) {
-            Path file = stage.resolve("jni/arm64-v8a/" + name);
+            Path file = stage.resolve("jni/" + abi + "/" + name);
             Files.createDirectories(file.getParent()); Files.write(file, new byte[]{1,2,3});
         }
-        PackRuntimeFiles files = new PackRuntimeFiles(stage.toFile());
+        PackRuntimeFiles files = new PackRuntimeFiles(stage.toFile(), abi);
         files.verifyAssets(inventory); checks++;
         ok(files.bootstrapPath().contains("stdlib-common.imy"));
         ok(files.optionalAssetPath("chaquopy/missing.imy") == null);
