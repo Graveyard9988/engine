@@ -1,0 +1,103 @@
+    private ActionBarMenuSubItem subtitlesItem;
+    private ChooseSubtitlesLayout chooseSubtitlesLayout;
+    private VideoSubtitlesHelper.SubtitleState currentSubtitleState;
+    private VideoPlayer inu_subtitlePickerPlayer;
+    private android.widget.TextView inu_cueText;
+
+    private boolean inu_hasSubtitlePlugin() {
+        if (!desu.inugram.helpers.plugins.PythonEngineBridge.available()) return false;
+        try {
+            return de.robv.android.xposed.XposedBridge.isHooked(PhotoViewer.class.getDeclaredMethod("updateVideoSubtitles", CueGroup.class));
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    private void updateExternalSubtitlesMenuItem() {
+        if (videoItem == null || videoPlayer == null || !inu_hasSubtitlePlugin()) {
+            if (subtitlesItem != null) subtitlesItem.setVisibility(View.GONE);
+            return;
+        }
+        if (subtitlesItem == null) {
+            chooseSubtitlesLayout = new ChooseSubtitlesLayout(videoItem.getContext(), videoItem.getPopupLayout().getSwipeBack(), () -> {
+                videoItem.closeSubMenu();
+                openSubtitlePicker();
+            }, () -> {
+                videoItem.closeSubMenu();
+                disableExternalSubtitles();
+            });
+            subtitlesItem = videoItem.addSwipeBackItem(R.drawable.msg_stories_caption, null, "Subtitles+", chooseSubtitlesLayout.layout);
+            subtitlesItem.setColors(0xfffafafa, 0xfffafafa);
+            subtitlesItem.setSubtextColor(0x7fffffff);
+        }
+        subtitlesItem.setVisibility(View.VISIBLE);
+        subtitlesItem.setSubtext(currentSubtitleState == null ? getString(R.string.VideoPlayerLiveCaptionsOff) : currentSubtitleState.label);
+        chooseSubtitlesLayout.update(currentSubtitleState != null);
+    }
+
+    private void openSubtitlePicker() {
+        if (parentActivity == null || videoPlayer == null || !inu_hasSubtitlePlugin()) return;
+        inu_subtitlePickerPlayer = videoPlayer;
+        try {
+            parentActivity.startActivityForResult(VideoSubtitlesHelper.createPickerIntent(), VideoSubtitlesHelper.REQUEST);
+        } catch (RuntimeException e) {
+            FileLog.e(e);
+            handleSubtitlePickerActivityResult(VideoSubtitlesHelper.REQUEST, Activity.RESULT_CANCELED, null);
+        }
+    }
+
+    private void handleSubtitlePickerActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != VideoSubtitlesHelper.REQUEST) return;
+        VideoPlayer target = inu_subtitlePickerPlayer;
+        inu_subtitlePickerPlayer = null;
+        if (target == null || target != videoPlayer || resultCode != Activity.RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        Utilities.globalQueue.postRunnable(() -> {
+            VideoSubtitlesHelper.SubtitleState loaded = null;
+            try {
+                if (VideoSubtitlesHelper.canRead(uri)) loaded = VideoSubtitlesHelper.loadFromUri(uri).state;
+            } catch (RuntimeException e) {
+                FileLog.e(e);
+            }
+            VideoSubtitlesHelper.SubtitleState state = loaded;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (videoPlayer != target || !inu_hasSubtitlePlugin()) return;
+                if (state != null) applyExternalSubtitle(state);
+                else if (parentActivity != null) android.widget.Toast.makeText(parentActivity, R.string.ErrorOccurred, android.widget.Toast.LENGTH_SHORT).show();
+            });
+        });
+    }
+
+    private void applyExternalSubtitle(VideoSubtitlesHelper.SubtitleState state) {
+        currentSubtitleState = state;
+        if (inu_cueText != null) inu_cueText.setVisibility(View.GONE);
+        updateExternalSubtitlesMenuItem();
+    }
+
+    private void disableExternalSubtitles() {
+        applyExternalSubtitle(null);
+    }
+
+    private void updateVideoSubtitles(CueGroup group) {
+        if (aspectRatioFrameLayout == null || currentSubtitleState != null || !inu_hasSubtitlePlugin()) return;
+        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder();
+        for (androidx.media3.common.text.Cue cue : group.cues) {
+            if (android.text.TextUtils.isEmpty(cue.text)) continue;
+            if (text.length() != 0) text.append('\n');
+            text.append(cue.text);
+        }
+        if (text.length() == 0) {
+            if (inu_cueText != null) inu_cueText.setVisibility(View.GONE);
+            return;
+        }
+        if (inu_cueText == null || inu_cueText.getParent() != aspectRatioFrameLayout) {
+            inu_cueText = new android.widget.TextView(aspectRatioFrameLayout.getContext());
+            inu_cueText.setGravity(Gravity.CENTER);
+            inu_cueText.setTextSize(17);
+            inu_cueText.setTextColor(0xffffffff);
+            inu_cueText.setShadowLayer(dp(3), 0, 1, 0xff000000);
+            aspectRatioFrameLayout.addView(inu_cueText, LayoutHelper.createFrame(-1, -2, Gravity.BOTTOM, 12f, 0f, 12f, 36f));
+        }
+        inu_cueText.setText(text);
+        inu_cueText.setVisibility(View.VISIBLE);
+    }

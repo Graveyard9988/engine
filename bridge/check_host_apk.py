@@ -103,6 +103,15 @@ def check_probe(archive):
             "Unexpected ShadowHook initialization probe")
 
 
+SUBTITLE_BRIDGE = {
+    b"Lcom/exteragram/messenger/components/ChooseSubtitlesLayout;",
+    b"Lcom/exteragram/messenger/utils/VideoSubtitlesHelper;",
+    b"Lcom/exteragram/messenger/utils/VideoSubtitlesHelper$LoadError;",
+    b"Lcom/exteragram/messenger/utils/VideoSubtitlesHelper$SubtitleState;",
+    b"Lcom/exteragram/messenger/utils/VideoSubtitlesHelper$SubtitleLoadResult;",
+}
+
+
 def check_host(names, classes):
     require(len(set(names)) == len(names), "Duplicate APK path")
     for name in names:
@@ -110,7 +119,8 @@ def check_host(names, classes):
             continue
         require(not name.startswith("assets/chaquopy/") and name.rsplit("/", 1)[-1] not in LIBRARIES
                 and not name.endswith((".egengine", ".imy")), f"Engine bundled in APK: {name}")
-    leaked = {name for name in classes if name.startswith(RUNTIMES)}
+    leaked = {name for name in classes if name.startswith(RUNTIMES)} - SUBTITLE_BRIDGE
+    require(not (classes & SUBTITLE_BRIDGE) or SUBTITLE_BRIDGE <= classes, "Incomplete subtitle bridge")
     require(not leaked, f"Found {len(leaked)} engine classes: {sorted(leaked)[:4]}")
     require(BRIDGE <= classes, f"Missing bridge classes: {sorted(BRIDGE - classes)}")
 

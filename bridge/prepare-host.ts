@@ -16,6 +16,42 @@ export function manifestFor(source: Manifest, provider: boolean): Manifest {
   if (provider) return source;
   const manifest = structuredClone(source);
   manifest.edits = manifest.edits!.filter(edit => !edit.path.endsWith("build.gradle"));
+  const viewer = hostJava + "org/telegram/ui/PhotoViewer.java";
+  const player = hostJava + "org/telegram/ui/Components/VideoPlayer.java";
+  const insert = (path: string, before: string, lines: string) =>
+    manifest.edits!.push({ path, before, after: before + "\n" + lines });
+  insert(viewer, "import android.content.Intent;", [
+    "import androidx.media3.common.text.CueGroup;",
+    "import com.exteragram.messenger.components.ChooseSubtitlesLayout;",
+    "import com.exteragram.messenger.utils.VideoSubtitlesHelper;",
+  ].join("\n"));
+  insert(viewer, "    private ActionBarMenuItem videoItem;",
+    readFileSync(join(import.meta.dir, "PhotoViewerSubtitles.java.in"), "utf8").trimEnd().replaceAll("\r\n", "\n"));
+  insert(viewer, "        videoItemIcon.setCallback(videoItem.getIconView());",
+    "        subtitlesItem = null;\n        chooseSubtitlesLayout = null;");
+  insert(viewer, "    private void updateQualityItems() {", "        updateExternalSubtitlesMenuItem();");
+  insert(viewer, "    private void releasePlayer(boolean onClose) {", [
+    "        currentSubtitleState = null;",
+    "        inu_subtitlePickerPlayer = null;",
+    "        if (inu_cueText != null && inu_cueText.getParent() instanceof ViewGroup) ((ViewGroup) inu_cueText.getParent()).removeView(inu_cueText);",
+    "        inu_cueText = null;",
+    "        if (subtitlesItem != null) subtitlesItem.setVisibility(View.GONE);",
+  ].join("\n"));
+  insert(viewer, "            .addGlobal(NotificationCenter.emojiLoaded)",
+    "            .addGlobal(NotificationCenter.onActivityResultReceived)");
+  const events = "    public void didReceivedNotification(int id, int account, Object... args) {\n";
+  const failed = "        if (id == NotificationCenter.fileLoadFailed) {";
+  manifest.edits.push({ path: viewer, before: events + failed, after: events +
+    "        if (id == NotificationCenter.onActivityResultReceived && inu_subtitlePickerPlayer != null && (Integer) args[0] == VideoSubtitlesHelper.REQUEST) {\n" +
+    "            handleSubtitlePickerActivityResult((Integer) args[0], (Integer) args[1], (Intent) args[2]);\n        }\n" + failed });
+  insert(viewer, "            videoPlayer.setDelegate(new VideoPlayer.VideoPlayerDelegate() {",
+    "                @Override public void inu_onCues(CueGroup group) { updateVideoSubtitles(group); }");
+  insert(player, "    public interface VideoPlayerDelegate {",
+    "        default void inu_onCues(androidx.media3.common.text.CueGroup group) {}");
+  const size = "    @Override\n    public void onVideoSizeChanged(VideoSize videoSize) {";
+  manifest.edits.push({ path: player, before: size, after:
+    "    @Override\n    public void onCues(androidx.media3.common.text.CueGroup group) {\n" +
+    "        if (delegate != null) delegate.inu_onCues(group);\n    }\n\n" + size });
   const boot = manifest.edits.filter(edit => edit.path.endsWith("/InuHooks.kt") && edit.before.includes("PluginManager.onAppBoot()"));
   if (boot.length !== 1) throw new Error("Expected one plugin startup hook");
   boot[0].after = boot[0].before.replace("PluginManager.onAppBoot()",
@@ -69,6 +105,15 @@ export function prepare(repo: string, provider: boolean, fetch: boolean) {
     provider ? pinned(manifest.runtime_upstream!) : undefined);
   addScannerHost(plan);
   if (!provider) {
+    for (const file of ["components/ChooseSubtitlesLayout.java", "utils/VideoSubtitlesHelper.java"]) {
+      const relative = hostJava + "com/exteragram/messenger/" + file;
+      const path = safePath(repo, relative);
+      const after = readFileSync(join(import.meta.dir, file.split("/")[1]));
+      const before = readFile(path);
+      if (before && !before.equals(after)) throw new Error("Conflicting subtitle bridge: " + relative);
+      if (!before) plan.changes.push({ relative, path, before, after });
+      plan.installed[relative] = digest(after);
+    }
     const change = plan.changes.find(file => file.relative === bridge);
     if (!change?.after) throw new Error("Expected clean host sources for bridge preparation");
     change.after = bindLoader(change.after);

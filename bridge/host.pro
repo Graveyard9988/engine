@@ -1,5 +1,10 @@
 -keep class com.bytedance.shadowhook.** { *; }
 -keep class de.robv.android.xposed.** { *; }
+-keep class com.exteragram.messenger.components.ChooseSubtitlesLayout { *; }
+-keep class com.exteragram.messenger.utils.VideoSubtitlesHelper** { *; }
+-keep class org.telegram.ui.PhotoViewer { *; }
+-keep class org.telegram.ui.Components.VideoPlayer { *; }
+-keep class androidx.media3.common.text.CueGroup { *; }
 -keep class org.telegram.ui.Wallet.WalletPluginFreeze { *; }
 -keep class org.telegram.messenger.* { *; }
 -keep class org.telegram.messenger.R$* { *; }

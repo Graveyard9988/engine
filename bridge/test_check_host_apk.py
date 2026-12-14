@@ -47,6 +47,15 @@ class HostTests(unittest.TestCase):
         with patch.object(host, "SHADOWHOOK_PROBE_SHA256", hashlib.sha256(probe).hexdigest()):
             self.assertEqual(host.verify(self.apk), len(host.BRIDGE))
 
+    def test_subtitle_compatibility_is_an_exact_set(self):
+        classes = host.BRIDGE | host.SUBTITLE_BRIDGE
+        host.check_host([], classes)
+        for name in host.SUBTITLE_BRIDGE:
+            with self.assertRaisesRegex(ValueError, "Incomplete subtitle bridge"):
+                host.check_host([], classes - {name})
+        with self.assertRaisesRegex(ValueError, "engine classes"):
+            host.check_host([], classes | {b"Lcom/exteragram/messenger/utils/VideoSubtitlesHelper$Engine;"})
+
     def test_arm64_requires_probe(self):
         self.write(host.BRIDGE, **{"lib/arm64-v8a/libplugin_analyzer_android.so": b"scanner"})
         with self.assertRaisesRegex(ValueError, "Missing ARM64 ShadowHook"):
