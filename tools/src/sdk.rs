@@ -337,7 +337,11 @@ fn dex_loader() -> Result<()> {
         ] {
             adapter.call1(("payload", before))?;
             loader.call_method1("assert_called_with", ("payload", after))?;
+            if !before.is_none() {
+                parent.call_method1("assert_called_with", (before, "payload"))?;
+            }
         }
+        assert_eq!(parent.getattr("call_count")?.extract::<usize>()?, 2);
         modules.del_item("extera_utils.plugin_loader")?;
         Ok(())
     })

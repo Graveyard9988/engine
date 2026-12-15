@@ -517,7 +517,7 @@ class _PluginDexLoader:
         if args and args[-1] is not None:
             from .plugin_loader import engine_java_class
             utils = engine_java_class("com.exteragram.messenger.utils.AppUtils")
-            args = (*args[:-1], utils.pluginParent(args[-1]))
+            args = (*args[:-1], utils.pluginParent(args[-1], args[0]))
         return self.loader(*args, **kwargs)
 
     def __getattr__(self, name):

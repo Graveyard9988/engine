@@ -4,8 +4,13 @@ public class AppUtils {
     private static volatile Object gson;
 
     public static ClassLoader pluginParent(ClassLoader parent) {
+        return pluginParent(parent, null);
+    }
+
+    public static ClassLoader pluginParent(ClassLoader parent, Object dex) {
         ClassLoader provider = AppUtils.class.getClassLoader();
-        return parent != null && provider != null && provider.getParent() == parent ? provider : parent;
+        if (parent == null || provider == null || provider.getParent() != parent) return parent;
+        return PluginDrawables.parent(provider, dex);
     }
 
     public static void log(String message, Throwable error) {

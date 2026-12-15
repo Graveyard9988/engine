@@ -109,6 +109,10 @@
       "target": "engine/exteragram/engine/java/com/exteragram/messenger/ExteraConfig.java"
     },
     {
+      "source": "overlay/engine/java/com/exteragram/messenger/utils/PluginDrawables.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/utils/PluginDrawables.java"
+    },
+    {
       "source": "overlay/engine/java/com/exteragram/messenger/utils/AppUtils.java",
       "target": "engine/exteragram/engine/java/com/exteragram/messenger/utils/AppUtils.java"
     }
