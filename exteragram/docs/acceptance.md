@@ -1,13 +1,13 @@
 # acceptance
 
-накладка вважається прийнятою, лише коли кожен пункт пройдено на реальному пристрої з apk, зібраним `build.ts` на чистій базі. у звіті вказуй номер apk, пристрій і версію android.
+накладка вважається прийнятою, лише коли кожен пункт пройдено на реальному пристрої з apk, зібраним `extera build` на чистій базі. у звіті вказуй номер apk, пристрій і версію android.
 
 ## пакет
 
-- [ ] `bun engine/exteragram/apply.ts --check` зелений на чистому checkout
-- [ ] `bun test engine/exteragram/tests` зелений
-- [ ] `apply.ts`, потім `apply.ts --revert`, і `git status` entinyGram без змін від накладки
-- [ ] у `overlay/` немає symlink, `docs/hooks.md` збігається з `apply.ts --map`
+- [ ] `cargo run --locked --manifest-path engine/Cargo.toml -- extera apply --check` зелений на чистому checkout
+- [ ] `cargo test --locked --manifest-path engine/Cargo.toml --all-features` зелений
+- [ ] `extera apply`, потім `extera apply --revert`, і `git status` entinyGram без змін від накладки
+- [ ] у `overlay/` немає symlink, `docs/hooks.md` збігається з `extera apply --map`
 
 ## пристрій
 

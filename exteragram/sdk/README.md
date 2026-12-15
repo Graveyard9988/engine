@@ -2,13 +2,13 @@
 
 the Python provider builds directly from [src](src/). plugin entry points use [BasePlugin](src/base_plugin.py). the SDK also includes the [hook helpers](src/hook_utils.py), [client helpers](src/client_utils.py), [settings](src/plugin_settings.py) and [Elyx adapter](src/elyxcore/_plugin_engine.py).
 
-run `python3.11 -B check.py` in this directory. the check compiles the sources without importing them and checks the required modules and the two version declarations in [_sdk_version.py](src/_sdk_version.py). use `--provider ../engine` after preparing the provider to also compare its Java API version.
+run `cargo run --locked --manifest-path ../../Cargo.toml --features python -- extera check-sdk` in this directory. the check compiles the sources without importing them and checks the required modules and the two version declarations in [_sdk_version.py](src/_sdk_version.py). use `--provider ../engine` after preparing the provider to also compare its Java API version.
 
 the [engine build](../../.github/workflows/engines.yml) compiles the SDK for Chaquopy with Python 3.11. the packager checks the required modules inside `assets/chaquopy/app.imy` before signing. the signed engine catalog binds the download to the Android build and CPU architecture. use **Update** in the app to install a new version.
 
 ## compatibility
 
-the build checks 274 public names across 12 modules against the [exteraGram 1.4.6.5 source](https://github.com/exteraSquad/exteraGram/tree/b4d852f48f2734a0bee1a74a0939be621612262a/plugins-pysdk). run `python3.11 -B upstream.py /path/to/exteraGram/plugins-pysdk/src` to compare the snapshot with that checkout. the check covers declarations and re-exports. device tests still need to exercise method signatures, callbacks and Java class loading.
+the build checks 274 public names across 12 modules against the [exteraGram 1.4.6.5 source](https://github.com/exteraSquad/exteraGram/tree/b4d852f48f2734a0bee1a74a0939be621612262a/plugins-pysdk). run `cargo run --locked --manifest-path ../../Cargo.toml --features python -- extera check-upstream /path/to/exteraGram/plugins-pysdk/src` to compare the snapshot with that checkout. the check covers declarations and re-exports. device tests still need to exercise method signatures, callbacks and Java class loading.
 
 the [upstream binaries](https://github.com/exteraSquad/plugins-pysdk-builds) depend on exteraGram’s Android classes. this provider keeps the adapter for entinyGram and ships it inside the signed engine. generated proxies must use the provider class loader so they can resolve both app and provider interfaces.
 

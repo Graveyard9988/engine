@@ -10,6 +10,6 @@ run `cargo test --locked` from this directory. to include the three large real-w
 
 run [build plugin scanner](../.github/workflows/scanner.yml) from main with the version in both Cargo manifests. select publish for a stable release. verify the assets against SHA256SUMS before updating the host pins and the matching modules below.
 
-run `android/build-android.ps1` with NDK r29 and cargo-ndk. it emits Android API 26 libraries under `modules/<abi>/<sha256>.so`. keep previous digests available for older clients. verify ELF alignment, the JNI export and scan results before updating the Android pins.
+run `cargo run --locked --manifest-path ../Cargo.toml -- scanner build` from this directory with NDK r29 and cargo-ndk. it emits Android API 26 libraries under `modules/<abi>/<sha256>.so`. keep previous digests available for older clients. verify ELF alignment, the JNI export and scan results before updating the Android pins.
 
-publish a verified package with `node android/publish.mjs arm64-v8a <sha256>` and the mirror bot token in `ENGINE_MIRROR_BOT_TOKEN`. the client locates the document by its caption and verifies its bytes. GitHub serves the same immutable path under `modules/` as a fallback. no plugin code or scan results leave the device during scanning.
+publish a verified package with `cargo run --locked --manifest-path ../Cargo.toml -- scanner publish arm64-v8a <sha256>` and the mirror bot token in `ENGINE_MIRROR_BOT_TOKEN`. the client locates the document by its caption and verifies its bytes. GitHub serves the same immutable path under `modules/` as a fallback. no plugin code or scan results leave the device during scanning.

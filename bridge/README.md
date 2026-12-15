@@ -6,24 +6,29 @@ the build workflow uses the normal plugin-capable checkout with `-Pinu.external.
 
 ## preparation
 
-run these commands from the Android checkout. the host workflow downloads only the bridge, the manifest, selected Android resources and sources, and two JSON files for generation. the provider build uses the full engine checkout. preparation copies `host.pro` to the ignored `tools/engine-packs/` directory used by the Android Gradle patch.
+run these commands from the Android checkout. the host workflow needs the Rust CLI, bridge, scanner host, manifest, selected Android resources and sources, and two JSON files for generation. the provider build uses the full engine checkout. preparation copies `host.pro` to the ignored `tools/engine-packs/` directory used by the Android Gradle patch.
 
-the workflow checks out [entinyGram/engine](https://github.com/entinyGram/engine) at `engine/` before setup. the JavaScript SDK and permission catalogue live in `engine/inugram/`. the Python SDK lives in `engine/exteragram/sdk/src/`, next to the provider overlay. the ARM64 APK contains the ShadowHook Java registration class and the 1,112-byte initialization probe from ShadowHook 2.0.1. the host verifier pins its SHA-256. ShadowHook must load this probe by name during initialization. preloading it with `System.load` breaks the first-load check. the actual ShadowHook, LSPlant and native runtime libraries come from the selected signed package. in the host profile, `prepare-host.ts` applies the event, intent, settings and permission hooks. it binds the bridge to an explicit provider class loader. only the provider profile includes Python, native hook libraries and provider classes. its APK is a disposable build input for [the engine packager](https://github.com/entinyGram/engine).
+the workflow checks out [entinyGram/engine](https://github.com/entinyGram/engine) at `engine/` before setup. the JavaScript SDK and permission catalogue live in `engine/inugram/`. the Python SDK lives in `engine/exteragram/sdk/src/`, next to the provider overlay. the ARM64 APK contains the ShadowHook Java registration class and the 1,112-byte initialization probe from ShadowHook 2.0.1. the host verifier pins its SHA-256. ShadowHook must load this probe by name during initialization. preloading it with `System.load` breaks the first-load check. the actual ShadowHook, LSPlant and native runtime libraries come from the selected signed package. in the host profile, `bridge prepare-host` applies the event, intent, settings and permission hooks. it binds the bridge to an explicit provider class loader. only the provider profile includes Python, native hook libraries and provider classes. its APK is a disposable build input for [the engine packager](https://github.com/entinyGram/engine).
 
-the two preflights below read the existing checkout and cached pinned sources. set `ENTINY_ENGINE_CACHE` to reuse an existing cache of the pinned public sources. only a disposable build checkout should receive the generated files.
+For a sparse host checkout, include `/Cargo.toml`, `/Cargo.lock` and `/tools/src/` alongside the bridge, scanner host and selected SDK and overlay files. The CLI resolves Android paths relative to the engine checkout. Use `--repo` to override the Android root. The JavaScript syntax command calls `node --check` on each runtime file.
+
+The two preflights below read the existing checkout and cached pinned sources. set `ENTINY_ENGINE_CACHE` to reuse an existing cache of the pinned public sources. only a disposable build checkout should receive the generated files.
 
 ```sh
 bun install --cwd engine/inugram --frozen-lockfile --ignore-scripts
-bun run typecheck-plugins
-node engine/bridge/trust.mjs
-python3 -B engine/bridge/check_inugram_boundary.py
-python3 -B -m unittest discover -s engine/bridge
-bun engine/bridge/prepare-host.ts
-bun engine/bridge/prepare-host.ts --provider
-python3 -B engine/bridge/check_host_apk.py "$APK" --extera "$EXTERA_PACK" --sdk "$ANDROID_HOME"
+bun run --cwd engine/inugram typecheck
+cargo run --locked --manifest-path engine/Cargo.toml -- bridge check-plugin-syntax
+cargo run --locked --manifest-path engine/Cargo.toml -- bridge trust
+cargo run --locked --manifest-path engine/Cargo.toml -- bridge check-boundary
+cargo test --locked --manifest-path engine/Cargo.toml boundary::android_guards
+cargo run --locked --manifest-path engine/Cargo.toml -- bridge prepare-host
+cargo run --locked --manifest-path engine/Cargo.toml -- bridge prepare-host --provider
+cargo run --locked --manifest-path engine/Cargo.toml -- bridge check-host-apk "$APK" --extera "$EXTERA_PACK" --sdk "$ANDROID_HOME"
 ```
 
-the SDK check uses Java 17 or later, Android platform 36 and the Android command-line tools. it compares the provider's field and method references against the compiled APK. run it on the exact pair before submitting a preview for signing. A provider taken from an optimized APK may depend on synthetic or private members that only exist in that build.
+A disposable Actions checkout can use `bridge prepare-host --apply --fetch` and add `--provider` for the provider profile. For a local staged host, `bridge prepare-host --stage out/b` only accepts the existing Android staging directory and uses the local source cache. The host command runs from the Android root with the same Cargo prefix shown above.
+
+The SDK check uses Java 17 or later, Android platform 36 and the Android command-line tools. it compares the provider's field and method references against the compiled APK. run it on the exact pair before submitting a preview for signing. A provider taken from an optimized APK may depend on synthetic or private members that only exist in that build.
 
 ## verification
 

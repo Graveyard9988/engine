@@ -73,7 +73,7 @@ public final class EngineSmoke {
         var fixtureCatalog = Files.readAllBytes(dir.resolve("catalog.json"));
         var fixtureSignature = decoder.decode(Files.readString(dir.resolve("catalog.sig")).strip());
         EnginePackIntegrity.verifyCatalog(fixtureCatalog, fixtureSignature, decoder.decode(pem));
-        System.out.println("Node-generated signed catalog verified by Java");
+        System.out.println("Signed catalog verified by Java");
     }
 
     private static void unpack(Path file, Path dir, String id, String host, String version) throws Exception {

@@ -7,10 +7,10 @@ install the engine in **Settings → Plugins**. enable **Developer mode** at the
 open entinyGram, then run these commands from the repository root. replace SERIAL with the device from `adb devices`.
 
 ```sh
-python exteragram/dev.py -s SERIAL ping
-python exteragram/dev.py -s SERIAL list
-python exteragram/dev.py -s SERIAL install example.plugin
-python exteragram/dev.py -s SERIAL reload example
+cargo run --locked -- extera dev -s SERIAL ping
+cargo run --locked -- extera dev -s SERIAL list
+cargo run --locked -- extera dev -s SERIAL install example.plugin
+cargo run --locked -- extera dev -s SERIAL reload example
 ```
 
 use the id returned by `list` for `enable`, `disable`, `reload` and `remove`. check both `enabled` and `running` after installation. a load error can leave an enabled plugin stopped.

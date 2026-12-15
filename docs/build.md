@@ -35,25 +35,28 @@ if an upload fails before the switch, identical versioned assets can be reused o
 
 ## local checks
 
-use Bun 1.4.2, Node.js 22+, Python 3.11 and JDK 21. set `ANDROID` to the compatible Android source checkout for Java verification. neither the tests nor the archive verifier execute provider code.
+Use stable Rust and JDK 21. The inugram SDK uses Bun 1.4.2 and Node.js 24 for Vite. CPython 3.11 is needed for the Python SDK, runtime tests and Cython build. Set `PYO3_PYTHON` to the interpreter path if multiple Python versions are installed. set `ANDROID` to the compatible Android source checkout for Java verification. neither the tests nor the archive verifier execute provider code.
 
 ```sh
 bun install --cwd inugram --frozen-lockfile --ignore-scripts
 bun run --cwd inugram typecheck
 bun run --cwd inugram build
-bun test ./exteragram/tests
-python3 -B exteragram/sdk/check.py
-python3 -B -m unittest discover -s exteragram/tests -p 'test_*.py'
-node --test *.test.mjs
-python3 -B -m unittest discover -s . -p 'test_*.py'
-python3 -B -m unittest discover -s extera-bootstrap -p 'test_*.py'
-python3 -B verify_artifacts.py --android "$ANDROID" packs/*.egengine
-python3 -B check_pair.py packs "$HOST" "$VERSION"
-node release.mjs --preview packs out/test-catalog "$HOST" "$VERSION" 1
-python3 -B verify_artifacts.py --android "$ANDROID" --signed out/test-catalog packs/*.egengine
+cargo test --locked --all-features
+cargo test --locked --manifest-path scanner/Cargo.toml
+cargo run --locked --features python -- extera check-sdk
+cargo run --locked -- verify-artifacts --android "$ANDROID" packs/*.egengine
+cargo run --locked -- check-pair packs "$HOST" "$VERSION"
+cargo run --locked -- release --preview packs out/test-catalog "$HOST" "$VERSION" 1
+cargo run --locked -- verify-artifacts --android "$ANDROID" --signed out/test-catalog packs/*.egengine
 ```
 
-the preview command uses an ephemeral signing key. official clients reject that signature. A device test should cover first launch, standalone use of each engine, both together, offline restart, failed startup recovery and removal. see [catalog format](../README-catalog.md) and [Python runtime](../extera-bootstrap/README.md).
+the preview command uses an ephemeral signing key. official clients reject that signature. A device test should cover first launch, standalone use of each engine, both together, offline restart, failed startup recovery and removal. see [catalog format](catalog.md) and [Python runtime](../extera-bootstrap/README.md).
+
+## package commands
+
+`cargo run --locked -- assemble --help` lists the provider APK, Android SDK, Chaquopy JAR and output options. Set `ENGINE_ABI=armeabi-v7a` for ARMv7. The default is `arm64-v8a`. To package an extracted directory, use `pack-inugram` or `pack-extera` with `--input-dir`, `--output`, `--version`, `--host-build` and `--host-api 1`. Output archives must be new files outside the input directory.
+
+The workflows run `review-preview` against GitHub drafts, `update-release --check` before updates, and `update-release --publish` to switch signed catalogs. `extend-catalog` keeps the approved ARM64 pair and adds ARMv7. `telegram-mirror` verifies the signature and every document before sending either album. The GitHub commands use the authenticated `gh` CLI.
 
 ## local android previews
 

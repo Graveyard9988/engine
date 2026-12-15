@@ -1,5 +1,5 @@
 def engineRoot = file('../../engine/exteragram/engine')
-def enginePython = System.getenv('CHAQUOPY_BUILD_PYTHON') ?: 'python'
+def engineRepo = engineRoot.parentFile.parentFile
 
 android.sourceSets.main.java.srcDir new File(engineRoot, 'java')
 def legacyJavaRoot = file('src/main/java').absolutePath.replace('\\', '/') + '/'
@@ -30,11 +30,13 @@ afterEvaluate {
                     "com.chaquo.python:target:${target.key}-${target.value}:${abi}@zip"))
             def out = new File(runtimeOutput, abi)
             inputs.dir(new File(engineRoot, 'chaquopy/product/runtime'))
-            inputs.file(new File(engineRoot, 'build_runtime.py'))
+            inputs.files(new File(engineRepo, 'Cargo.toml'), new File(engineRepo, 'Cargo.lock'))
+            inputs.dir(new File(engineRepo, 'tools/src'))
             inputs.files(targetZip)
             outputs.dir(out)
             doFirst {
-                commandLine enginePython, new File(engineRoot, 'build_runtime.py').absolutePath,
+                commandLine 'cargo', 'run', '--locked', '--manifest-path', new File(engineRepo, 'Cargo.toml').absolutePath,
+                        '--', 'extera', 'build-runtime',
                         '--source', new File(engineRoot, 'chaquopy/product/runtime').absolutePath,
                         '--workspace', layout.buildDirectory.dir("exteraPython/work/${abi}").get().asFile.absolutePath,
                         '--output', out.absolutePath, '--abi', abi, '--python-version', pythonVersion,

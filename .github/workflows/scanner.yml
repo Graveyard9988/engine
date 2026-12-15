@@ -32,14 +32,7 @@ jobs:
           persist-credentials: false
       - name: Validate version and run scanner tests
         run: |
-          python3 - <<'PY'
-          import os, re, tomllib
-          version = os.environ['VERSION']
-          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version)
-          for manifest in ('scanner/Cargo.toml', 'scanner/android/jni/Cargo.toml'):
-              with open(manifest, 'rb') as source:
-                  assert tomllib.load(source)['package']['version'] == version
-          PY
+          cargo run --locked -- scanner check-version "$VERSION"
           cargo test --locked --manifest-path scanner/Cargo.toml
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
         with:
@@ -48,7 +41,7 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
           cargo install cargo-ndk --locked --version 4.1.2
-          pwsh -NoProfile -File scanner/android/build-android.ps1
+          cargo run --locked -- scanner build
           mkdir dist
           for abi in arm64-v8a armeabi-v7a x86_64; do
             so="out/scanner/$abi/libplugin_analyzer_android.so"
@@ -76,6 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - run: cargo build --locked
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: scanner-${{ inputs.version }}
@@ -98,4 +92,4 @@ jobs:
           if test -f "$target"; then cmp "$so" "$target"; exit 0; fi
           mkdir -p "$(dirname "$target")"
           cp "$so" "$target"
-          node scanner/android/publish.mjs arm64-v8a "$digest"
+          target/debug/engine scanner publish arm64-v8a "$digest"

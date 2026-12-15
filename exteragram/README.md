@@ -10,20 +10,20 @@ this independent adaptation of [exteraGram](https://github.com/exteraSquad/exter
 
 | path | contents |
 | --- | --- |
-| `apply.ts` | applies and reverts the overlay: `--check`, `--status`, `--revert`, `--map` |
-| `build.ts` | numbered local build, `YYYYMMDDNN` |
+| `extera apply` | applies and reverts the overlay: `--check`, `--status`, `--revert`, `--map` |
+| `extera build` | numbered local build, `YYYYMMDDNN` |
 | [sdk/src/](sdk/src/) | Python source used by Chaquopy and the SDK archive tool |
-| [sdk.ts](sdk.ts) | optional standalone archive tool for legacy clients with a separate key |
+| `extera pack-sdk` | optional standalone archive tool for legacy clients with a separate key |
 | `manifest/` | what goes where |
 | `overlay/` | our screens, bridge, strings and the engine gradle script |
-| `tests/` | `bun test` and `verify.ts` |
+| `../tools/src/` | Rust tests and `extera verify` |
 | `docs/` | documentation, in ukrainian |
 
-the overlay commits nothing into entinyGram and does not touch the patch stack. it writes into `src/` and `worktree/` as uncommitted changes, and `build.ts` removes them after the build.
+the overlay commits nothing into entinyGram and does not touch the patch stack. it writes into `src/` and `worktree/` as uncommitted changes, and `extera build` removes them after the build.
 
 ## standalone overlay checks
 
-needs a prepared [entinyGram checkout](https://github.com/entinyGram/android#quick-start), bun, java and python 3.11. clone this repository into `engine/` at its root:
+needs a prepared [entinyGram checkout](https://github.com/entinyGram/android#quick-start), Rust, Java and Python 3.11. clone this repository into `engine/` at its root:
 
 ```sh
 git clone https://github.com/entinyGram/engine.git engine
@@ -35,16 +35,16 @@ build numbers live in `engine/exteragram/var/config.yaml`. create it once:
 build version: "2026010100"
 ```
 
-then run from the entinyGram root:
+Run these commands from the Android root. Use `--fetch` on the first preflight to populate the pinned source cache, or pass local checkouts with `--upstream` and `--runtime-upstream`. Standalone apply records the original bytes under `engine/exteragram/var/standalone/`. Revert checks all applied file hashes before restoring the originals. A changed file stops the revert.
 
 | action | command |
 | --- | --- |
-| check without changing anything | `bun engine/exteragram/apply.ts --check` |
-| apply | `bun engine/exteragram/apply.ts` |
-| revert | `bun engine/exteragram/apply.ts --revert` |
-| build an apk (apply, build, revert) | `bun engine/exteragram/build.ts` |
-| preview the build | `bun engine/exteragram/build.ts --dry-run` |
-| test | `bun test engine/exteragram/tests` |
+| check without changing anything | `cargo run --locked --manifest-path engine/Cargo.toml -- extera apply --check` |
+| apply | `cargo run --locked --manifest-path engine/Cargo.toml -- extera apply` |
+| revert | `cargo run --locked --manifest-path engine/Cargo.toml -- extera apply --revert` |
+| build an apk (apply, build, revert) | `cargo run --locked --manifest-path engine/Cargo.toml -- extera build` |
+| preview the build | `cargo run --locked --manifest-path engine/Cargo.toml -- extera build --dry-run` |
+| test | `cargo test --locked --manifest-path engine/Cargo.toml --all-features` |
 
 downloadable providers get their SDK updates from the signed engine package. the standalone archive tool is independent of engine signing.
 

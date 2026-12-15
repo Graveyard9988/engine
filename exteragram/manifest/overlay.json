@@ -25,10 +25,6 @@
       ]
     },
     {
-      "source": "overlay/engine/build_runtime.py",
-      "target": "engine/exteragram/engine/build_runtime.py"
-    },
-    {
       "source": "overlay/src/fork-app/ui/settings/PythonPluginPermissionsActivity.kt",
       "target": "src/fork-app/ui/settings/PythonPluginPermissionsActivity.kt"
     },

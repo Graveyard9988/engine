@@ -19,7 +19,7 @@
 | --- | --- |
 | `<path> changed after the overlay wrote it` | файл правили руками: перенести правку в `overlay/` або видалити файл самому |
 | `file is not in HEAD` для рядків | ресурс-ціль не закомічена, revert не може визначити, які рядки наші. розібрати руками |
-| висячі посилання в `worktree/.../res` | revert прибирає лише ті, що вказують на видалені файли. решту відновлює `bun` setup |
+| висячі посилання в `worktree/.../res` | revert прибирає лише ті, що вказують на видалені файли. решту відновлює `cargo entiny setup` |
 
 ## build
 
@@ -27,7 +27,7 @@
 | --- | --- | --- |
 | `Python plugins require ABI_FILTERS=arm64-v8a or x86_64` | інший abi | `--abi arm64-v8a` |
 | `Python 3.11 is required for Chaquopy` | на машині немає python 3.11 | встановити 3.11 (`py -3.11` має працювати) або задати `CHAQUOPY_BUILD_PYTHON` |
-| `Set CHAQUOPY_BUILD_PYTHON to Python 3.11` | `build_runtime.py` запущено не тим python | те саме |
+| `Set CHAQUOPY_BUILD_PYTHON to Python 3.11` | `extera build-runtime` запущено не тим python | те саме |
 | `Chaquopy has no Python 3.11 runtime` | інша версія chaquopy | тримати 16.1.0 |
 | `OsmdroidMap.kt not found` у `compileReleaseKotlin` | старі kotlin compile daemons бачать застарілий symlink | зупинити `kotlin-compiler-embeddable` процеси, запущені раніше, `GradleDaemon` не чіпати |
 | `APK already exists` | номер уже зайнятий | перевірити `var/config.yaml` |

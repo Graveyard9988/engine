@@ -3,7 +3,7 @@
 реєстр правок host, які робить накладка. генерується, руками не правити:
 
 ```powershell
-bun engine/exteragram/apply.ts --map > engine/exteragram/docs/hooks.md
+cargo run --locked --manifest-path engine/Cargo.toml -- extera apply --map > engine/exteragram/docs/hooks.md
 ```
 
 регенеруй після кожної зміни `manifest/edits-*.json`. `net lines` рахує різницю рядків `after` мінус `before`.

@@ -112,16 +112,19 @@
     },
     {
       "path": "src/fork/helpers/chat/ChatHelper.kt",
+      "moved_to": "src/fork/helpers/chat/ChatFileClickHelper.kt",
       "before": "        return maybeHandleFile(fragment, FileLoader.getDocumentFileName(document), document.mime_type) { file }\n",
       "after": "        val name = FileLoader.getDocumentFileName(document)\n        if (maybeHandleFile(fragment, name, document.mime_type) { file }) return true\n        return desu.inugram.helpers.plugins.PythonEngineBridge.handleFileTap(fragment.parentActivity, name, file)\n"
     },
     {
       "path": "src/fork/helpers/chat/ChatHelper.kt",
+      "moved_to": "src/fork/helpers/chat/ChatMessageMenuHelper.kt",
       "before": "        applyMessageMenuOrder(items, options, icons)\n",
       "after": "        desu.inugram.helpers.plugins.PythonEngineBridge.fillMessageMenu(items, options, icons, activity, selectedObject)\n        applyMessageMenuOrder(items, options, icons)\n"
     },
     {
       "path": "src/fork/helpers/chat/ChatHelper.kt",
+      "moved_to": "src/fork/helpers/chat/ChatMessageMenuHelper.kt",
       "before": "    ): Boolean {\n        if (activity.chatMode == ChatActivity.inu_MODE_ARCHIVE && ArchiveChatHistory.processMenuOption(activity, option, selectedObject, selectedObjectGroup)) return true\n        // #if PLUGINS\n        if (option >= PluginActions.OPTION_BASE) return dispatchPluginItem(option)\n",
       "after": "    ): Boolean {\n        if (desu.inugram.helpers.plugins.PythonEngineBridge.handleMessageMenuOption(option, activity, selectedObject)) return true\n        if (activity.chatMode == ChatActivity.inu_MODE_ARCHIVE && ArchiveChatHistory.processMenuOption(activity, option, selectedObject, selectedObjectGroup)) return true\n        // #if PLUGINS\n        if (option >= PluginActions.OPTION_BASE) return dispatchPluginItem(option)\n"
     },

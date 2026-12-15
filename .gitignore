@@ -16,3 +16,6 @@ node_modules/
 /exteragram/engine/
 /exteragram/var/
 /inugram/cli/dist/
+/target/
+/scanner/target/
+/scanner/android/jni/target/

@@ -39,6 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - run: cargo build --locked
       - name: Verify source, artifact and package inventories
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,7 +54,7 @@ jobs:
           echo "$DIGEST  pair.zip" | sha256sum -c -
           mkdir previous arm7 packs
           unzip -j pair.zip "inugram-$VERSION-armeabi-v7a.egengine" "extera-$VERSION-armeabi-v7a.egengine" -d arm7
-          ENGINE_ABI=armeabi-v7a python3 -B check_pair.py arm7 "$HOST" "$VERSION"
+          ENGINE_ABI=armeabi-v7a cargo run --locked -- check-pair arm7 "$HOST" "$VERSION"
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')" != "engines-$HOST"
           gh release download --pattern 'catalog.*' --pattern '*-arm64-v8a.egengine' --dir previous
           cp previous/*.egengine arm7/*.egengine packs/
@@ -61,7 +62,7 @@ jobs:
       - name: Sign both architectures and verify the preserved pair
         env:
           ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
-        run: node extend_catalog.mjs
+        run: target/debug/engine extend-catalog
       - name: Publish a new release without modifying the previous tag
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,4 +76,4 @@ jobs:
           ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
         run: |
           test -n "$ENGINE_MIRROR_BOT_TOKEN"
-          node telegram_mirror.mjs
+          target/debug/engine telegram-mirror

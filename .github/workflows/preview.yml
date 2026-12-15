@@ -53,17 +53,15 @@ jobs:
           persist-credentials: false
       - name: Test the release tooling
         run: |
-          node --test *.test.mjs
-          python3 -B -m unittest discover -s . -p 'test_*.py'
-          python3 -B -m unittest discover -s extera-bootstrap -p 'test_*.py'
+          cargo test --locked
       - name: Verify the two archives before requesting review
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          python3 -B review_preview.py "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" | tee digests
+          cargo run --locked -- review-preview "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" | tee digests
           if [ "$UPDATE_EXISTING" = true ]; then
-            node update_release.mjs --check preview | tee -a "$GITHUB_STEP_SUMMARY"
+            cargo run --locked -- update-release --check preview | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           echo "Host $HOST" >> "$GITHUB_STEP_SUMMARY"
           cat digests >> "$GITHUB_STEP_SUMMARY"
@@ -79,27 +77,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - run: cargo build --locked
       - name: Fetch and recheck the reviewed files
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -B review_preview.py "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA"
+        run: cargo run --locked -- review-preview "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA"
       - name: Sign the exact pair
         env:
           ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
-        run: node release.mjs --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
+        run: target/debug/engine release --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
       - name: Update the existing preview with the reviewed files
         if: inputs.update_existing
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node update_release.mjs --publish preview
+        run: target/debug/engine update-release --publish preview
       - name: Publish after checking the uploaded catalog and both archives
         if: inputs.update_existing == false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "engines-$HOST" --repo entinyGram/engine signed/catalog.json signed/catalog.sig
-          python3 -B review_preview.py "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" --publish
+          cargo run --locked -- review-preview "$DRAFT_ID" "$HOST" "$VERSION" "$INU" "$EXTERA" --publish
       - name: Mirror signed engines to Telegram
         env:
           ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
-        run: node telegram_mirror.mjs
+        run: target/debug/engine telegram-mirror

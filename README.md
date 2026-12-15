@@ -17,6 +17,10 @@ select `armeabi-v7a` with publishing and release updates disabled to build both 
 | inugram | [JavaScript and TypeScript](inugram/docs/README.md) | [inu cli](inugram/cli/) |
 | exteraGram | [Python 3.11](exteragram/sdk/) | [developer mode](docs/development.md) |
 
+## engine tooling
+
+Run `cargo run --locked -- --help` here for the Rust CLI in [tools/src](tools/src/). Run `cargo test --locked --all-features` with CPython 3.11 and JDK 21 to include the SDK, importer and Java bridge tests. The [build guide](docs/build.md) covers the signing workflow and the [host guide](bridge/) lists commands for the Android checkout. The scanner and its JNI wrapper keep their own Cargo manifests and lockfiles.
+
 ## updates
 
 open **Plugins** to check for updates. **Update** appears beside an installed engine when the signed catalog offers a new package. confirm the download and restart if prompted. removing an engine keeps your plugins and their settings.

@@ -46,6 +46,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cache Cargo dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-${{ runner.arch }}-engine-cargo-v1-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-engine-cargo-v1-
+
       - name: Validate release inputs
         env:
           ABI: ${{ inputs.abi }}
@@ -56,17 +66,15 @@ jobs:
             armeabi-v7a) test "$PUBLISH" = false && test "$UPDATE_EXISTING" = false || exit 1 ;;
             *) exit 1 ;;
           esac
-          node --input-type=module -e 'import {target} from "./release.mjs"; target(process.env.HOST, process.env.VERSION)'
-          node --test *.test.mjs
-          python3 -B -m unittest discover -s . -p 'test_*.py'
-          python3 -B -m unittest discover -s extera-bootstrap -p 'test_*.py'
+          cargo run --locked -- validate-target "$HOST" "$VERSION"
+          cargo test --locked
 
       - name: Check the published catalog before building
         if: inputs.update_existing
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: node update_release.mjs --check release | tee -a "$GITHUB_STEP_SUMMARY"
+        run: cargo run --locked -- update-release --check release | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
         with:
@@ -105,7 +113,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.11'
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - name: Set up Node for the inugram Vite build and runtime syntax checks
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
@@ -125,18 +134,15 @@ jobs:
           key: ${{ runner.os }}-provider-ndk27-${{ inputs.abi }}
           append-timestamp: true
           max-size: 3G
-      - name: Cache Gradle dependencies and Rust tools
+      - name: Cache Gradle dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2
-            ~/.cargo/registry
-            ~/.cargo/git
-            android/tools/entiny/target
-          key: ${{ runner.os }}-provider-deps-v1-${{ hashFiles('android/tools/entiny/Cargo.lock', 'android/tools/entiny/src/**', 'android/patches/**', 'exteragram/overlay/engine/engine.gradle') }}
+          key: ${{ runner.os }}-provider-gradle-v1-${{ hashFiles('android/patches/**', 'exteragram/overlay/engine/engine.gradle') }}
           restore-keys: |
-            ${{ runner.os }}-provider-deps-v1-
+            ${{ runner.os }}-provider-gradle-v1-
 
       - name: Check both SDKs
         run: |
@@ -144,8 +150,7 @@ jobs:
           bun run --cwd inugram typecheck
           mkdir -p inugram/cli/dist
           bun run --cwd inugram build
-          bun test ./exteragram/tests
-          python -B -m unittest discover -s exteragram/tests -p 'test_*.py'
+          cargo test --locked --features python
 
       - name: Prepare provider inputs
         working-directory: android
@@ -153,11 +158,12 @@ jobs:
           git config --global user.email ci@entinygram
           git config --global user.name 'entinygram ci'
           cargo entiny setup --ci
-          node engine/bridge/trust.mjs
-          python -B -m unittest discover -s engine/bridge -p 'test_*.py'
-          python -B engine/bridge/check_inugram_boundary.py
-          bun engine/bridge/prepare-host.ts --provider --apply --fetch
-          python -B engine/exteragram/sdk/check.py --provider engine/exteragram/engine
+          cargo test --locked --manifest-path engine/Cargo.toml boundary::android_guards
+          cargo run --locked --manifest-path engine/Cargo.toml -- bridge trust
+          cargo run --locked --manifest-path engine/Cargo.toml -- bridge check-boundary
+          cargo run --locked --manifest-path engine/Cargo.toml -- bridge check-plugin-syntax
+          cargo run --locked --manifest-path engine/Cargo.toml -- bridge prepare-host --provider --apply --fetch
+          cargo run --locked --manifest-path engine/Cargo.toml --features python -- extera check-sdk --provider engine/exteragram/engine
           mkdir -p ~/.gradle
           echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
           cargo install cargo-ndk --version 4.1.2 --locked
@@ -188,16 +194,16 @@ jobs:
         run: ccache -s
 
       - name: Pack libraries and verify them against the Android verifier
+        shell: bash
         env:
           ENGINE_ABI: ${{ inputs.abi }}
         run: |
           mapfile -t runtime < <(find "$HOME/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0" -type f -name 'chaquopy_java-17.2.0.jar')
           test "${#runtime[@]}" = 1
-          python -B assemble.py --apk android/worktree/TMessagesProj_App/build/outputs/apk/release/app.apk \
+          cargo run --locked -- assemble --apk android/worktree/TMessagesProj_App/build/outputs/apk/release/app.apk \
             --version "$VERSION" --host-build "$HOST" --sdk "$ANDROID_HOME" --chaquopy "${runtime[0]}" --out packs
-          python -B verify_artifacts.py --android android packs/*.egengine
-          python -B check_pair.py packs "$HOST" "$VERSION" | tee "$RUNNER_TEMP/digests"
-          cat "$RUNNER_TEMP/digests" >> "$GITHUB_STEP_SUMMARY"
+          cargo run --locked -- check-pair packs "$HOST" "$VERSION" --android android | tee "$RUNNER_TEMP/verification"
+          grep -E '^[0-9a-f]{64}  ' "$RUNNER_TEMP/verification" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
@@ -218,21 +224,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - run: cargo build --locked
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: engines-${{ inputs.android_commit }}-${{ inputs.abi }}
           path: packs
       - name: Check the exact pair again
-        run: python3 -B check_pair.py packs "$HOST" "$VERSION"
+        run: cargo run --locked -- check-pair packs "$HOST" "$VERSION"
       - name: Sign and verify the catalog
         env:
           ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
-        run: node release.mjs --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
+        run: target/debug/engine release --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
       - name: Update the verified release for this build
         if: inputs.update_existing
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node update_release.mjs --publish release
+        run: target/debug/engine update-release --publish release
       - name: Publish to the engine repository
         if: inputs.update_existing == false
         env:
@@ -245,4 +252,4 @@ jobs:
       - name: Mirror signed engines to Telegram
         env:
           ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
-        run: node telegram_mirror.mjs
+        run: target/debug/engine telegram-mirror
