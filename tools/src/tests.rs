@@ -272,6 +272,15 @@ fn release_and_mirror() -> Result<()> {
         }
     }
     let pair = release::prepare(dir, &host, "1.2.3", 10, now, None)?;
+    let both = release::prepare(dir, &host, "1.2.3", 10, now, Some(&host))?;
+    assert_eq!(both.engines.len(), 4);
+    assert_eq!(pair.engines, both.engines[..2]);
+    assert!(
+        both.engines[2..]
+            .iter()
+            .all(|e| e.abi == V7 && e.host_build == host)
+    );
+    release::sign_pair(dir, &dir.join("both"), &both, &key, key.verifying_key())?;
     let c = release::prepare(dir, &host, "1.2.3", 10, now, Some(&other))?;
     assert_eq!(pair.engines, c.engines[..2]);
     let out = dir.join("signed");

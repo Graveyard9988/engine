@@ -12,6 +12,8 @@ pub struct Options {
     release: bool,
     #[arg(long)]
     preview: bool,
+    #[arg(long)]
+    both: bool,
     directory: PathBuf,
     output: PathBuf,
     host: String,
@@ -108,7 +110,7 @@ pub fn sign(o: Options) -> Result<()> {
         &o.version,
         o.sequence,
         catalog::now(),
-        None,
+        o.both.then_some(o.host.as_str()),
     )?;
     if o.preview {
         let key = SigningKey::random(&mut OsRng);
@@ -124,7 +126,11 @@ pub fn sign(o: Options) -> Result<()> {
             &catalog::private(&env::var("ENGINE_SIGNING_KEY")?)?,
             &catalog::pin()?,
         )?;
-        println!("Signed and verified both packages for {}", o.host);
+        println!(
+            "Signed and verified {} packages for {}",
+            catalog.engines.len(),
+            o.host
+        );
     }
     Ok(())
 }

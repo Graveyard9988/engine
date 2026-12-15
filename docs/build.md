@@ -15,6 +15,8 @@ each [release](https://github.com/entinyGram/engine/releases) uses the tag `engi
 
 ## building
 
+For a new stable release, select **both** in **Build signed engine packs** and leave **Update an existing release** off. The two jobs build ARM64 and ARMv7 from the same Android and engine revisions. With publishing enabled, signing waits for both jobs, validates each pair again and publishes one signed catalog with four packages. Standalone ARMv7 runs are for verification only.
+
 run **Build signed engine packs** on `main` with the full 40-character commit of the Android app and an engine version such as `1.0.0`. leave publishing off for a build-only run. the workflow checks the Android revision against `entinyGram/android` main, uses both SDKs and the [provider overlay](../exteragram/manifest/) from the same engine revision, compiles a disposable provider and extracts the engine files. only the two validated packages are uploaded as build artifacts.
 
 for publication, select **Request approval to sign and publish both engines**. check the source revision and both SHA-256 values on the Actions summary before approving the `engine-signing` job. only that job receives the protected `ENGINE_SIGNING_KEY` secret. the release step checks the signature against [the pinned public key](../public-key.spki) before publication. no private key, API token or provider APK belongs in a release. A new Android revision gets a distinct release tag.

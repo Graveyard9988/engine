@@ -12,9 +12,9 @@ on:
         type: string
         required: true
       abi:
-        description: Target architecture (ARMv7 is verification only)
+        description: Target architecture (standalone ARMv7 is verification only)
         type: choice
-        options: [arm64-v8a, armeabi-v7a]
+        options: [both, arm64-v8a, armeabi-v7a]
         default: arm64-v8a
       update_existing:
         description: Update an existing release for this Android build
@@ -36,6 +36,10 @@ env:
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJSON(inputs.abi == 'both' && '["arm64-v8a","armeabi-v7a"]' || format('["{0}"]', inputs.abi)) }}
     if: github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -62,6 +66,7 @@ jobs:
           PUBLISH: ${{ inputs.publish }}
         run: |
           case "$ABI" in
+            both) test "$UPDATE_EXISTING" = false && [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1 ;;
             arm64-v8a) ;;
             armeabi-v7a) test "$PUBLISH" = false && test "$UPDATE_EXISTING" = false || exit 1 ;;
             *) exit 1 ;;
@@ -131,7 +136,7 @@ jobs:
       - name: Cache native compilation
         uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d
         with:
-          key: ${{ runner.os }}-provider-ndk27-${{ inputs.abi }}
+          key: ${{ runner.os }}-provider-ndk27-${{ matrix.abi }}
           append-timestamp: true
           max-size: 3G
       - name: Cache Gradle dependencies
@@ -168,7 +173,7 @@ jobs:
           echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
           cargo install cargo-ndk --version 4.1.2 --locked
           for project in worktree/TMessagesProj/jni/rust-bundle src/native worktree/TMessagesProj/jni/gram-wallet; do
-            (cd "$project" && rustup target add ${{ inputs.abi == 'armeabi-v7a' && 'armv7-linux-androideabi' || 'aarch64-linux-android' }} && cargo --version && rustc --version)
+            (cd "$project" && rustup target add ${{ matrix.abi == 'armeabi-v7a' && 'armv7-linux-androideabi' || 'aarch64-linux-android' }} && cargo --version && rustc --version)
           done
           python -m pip install libclang==18.1.1
           echo "LIBCLANG_PATH=$(python -c 'import clang,os; print(os.path.join(os.path.dirname(clang.__file__), "native"))')" >> "$GITHUB_ENV"
@@ -182,7 +187,7 @@ jobs:
           INU_BUILD_TYPE: beta
           CCACHE_COMPILERCHECK: content
           CCACHE_BASEDIR: ${{ github.workspace }}/android/worktree
-          ABI_FILTERS: ${{ inputs.abi }}
+          ABI_FILTERS: ${{ matrix.abi }}
         run: |
           cat > TMessagesProj_App/google-services.json <<'JSON'
           {"project_info":{"project_number":"100000000001","project_id":"engine-provider"},"client":[{"client_info":{"mobilesdk_app_id":"1:100000000001:android:0000000000000000","android_client_info":{"package_name":"ua.entaytion.entinygram"}},"api_key":[{"current_key":"unused-provider-placeholder"}]}],"configuration_version":"1"}
@@ -196,7 +201,7 @@ jobs:
       - name: Pack libraries and verify them against the Android verifier
         shell: bash
         env:
-          ENGINE_ABI: ${{ inputs.abi }}
+          ENGINE_ABI: ${{ matrix.abi }}
         run: |
           mapfile -t runtime < <(find "$HOME/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0" -type f -name 'chaquopy_java-17.2.0.jar')
           test "${#runtime[@]}" = 1
@@ -207,14 +212,14 @@ jobs:
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: engines-${{ inputs.android_commit }}-${{ inputs.abi }}
+          name: engines-${{ inputs.android_commit }}-${{ matrix.abi }}
           path: packs/*.egengine
           if-no-files-found: error
           retention-days: 7
 
   release:
     needs: build
-    if: inputs.publish && inputs.abi == 'arm64-v8a' && github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
+    if: inputs.publish && (inputs.abi == 'arm64-v8a' || inputs.abi == 'both') && github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
     environment: engine-signing
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -227,14 +232,24 @@ jobs:
       - run: cargo build --locked
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: engines-${{ inputs.android_commit }}-${{ inputs.abi }}
+          name: engines-${{ inputs.android_commit }}-arm64-v8a
           path: packs
       - name: Check the exact pair again
         run: cargo run --locked -- check-pair packs "$HOST" "$VERSION"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        if: inputs.abi == 'both'
+        with:
+          name: engines-${{ inputs.android_commit }}-armeabi-v7a
+          path: arm7
+      - name: Verify the ARMv7 pair before combining packages
+        if: inputs.abi == 'both'
+        run: |
+          ENGINE_ABI=armeabi-v7a target/debug/engine check-pair arm7 "$HOST" "$VERSION"
+          cp arm7/*.egengine packs/
       - name: Sign and verify the catalog
         env:
           ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
-        run: target/debug/engine release --release packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
+        run: target/debug/engine release --release ${{ inputs.abi == 'both' && '--both' || '' }} packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
       - name: Update the verified release for this build
         if: inputs.update_existing
         env:
@@ -247,7 +262,7 @@ jobs:
         run: |
           gh release create "engines-$HOST" --repo entinyGram/engine --target "$GITHUB_SHA" \
             --title "Plugin engines $VERSION · ${HOST:0:7}" \
-            --notes "ARM64, Android 8–17. Android sources https://github.com/entinyGram/android/commit/$HOST" \
+            --notes "${{ inputs.abi == 'both' && 'ARM64 and ARMv7' || 'ARM64' }}, Android 8–17. Android sources https://github.com/entinyGram/android/commit/$HOST" \
             packs/*.egengine signed/catalog.json signed/catalog.sig
       - name: Mirror signed engines to Telegram
         env:
