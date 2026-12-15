@@ -43,11 +43,15 @@ jobs:
     if: github.repository == 'entinyGram/engine' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: tooling
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          path: tooling
           persist-credentials: false
 
       - name: Cache Cargo dependencies
@@ -56,7 +60,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: ${{ runner.os }}-${{ runner.arch }}-engine-cargo-v1-${{ hashFiles('Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-engine-cargo-v1-${{ hashFiles('tooling/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-engine-cargo-v1-
 
@@ -99,10 +103,11 @@ jobs:
           persist-credentials: false
 
       - name: Check the Android revision and public key
+        working-directory: .
         run: |
           test "$(git -C android rev-parse HEAD)" = "$HOST"
           git -C android merge-base --is-ancestor "$HOST" origin/main
-          cmp public-key.spki android/src/engine/public-key.spki
+          cmp tooling/public-key.spki android/src/engine/public-key.spki
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -145,7 +150,7 @@ jobs:
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2
-          key: ${{ runner.os }}-provider-gradle-v1-${{ hashFiles('android/patches/**', 'exteragram/overlay/engine/engine.gradle') }}
+          key: ${{ runner.os }}-provider-gradle-v1-${{ hashFiles('android/patches/**', 'tooling/exteragram/overlay/engine/engine.gradle') }}
           restore-keys: |
             ${{ runner.os }}-provider-gradle-v1-
 
@@ -163,6 +168,7 @@ jobs:
           git config --global user.email ci@entinygram
           git config --global user.name 'entinygram ci'
           cargo entiny setup --ci
+          (cd worktree/TMessagesProj/jni/rust-bundle && cargo metadata --locked --format-version 1 > /dev/null)
           cargo test --locked --manifest-path engine/Cargo.toml boundary::android_guards
           cargo run --locked --manifest-path engine/Cargo.toml -- bridge trust
           cargo run --locked --manifest-path engine/Cargo.toml -- bridge check-boundary
@@ -205,15 +211,15 @@ jobs:
         run: |
           mapfile -t runtime < <(find "$HOME/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0" -type f -name 'chaquopy_java-17.2.0.jar')
           test "${#runtime[@]}" = 1
-          cargo run --locked -- assemble --apk android/worktree/TMessagesProj_App/build/outputs/apk/release/app.apk \
+          cargo run --locked -- assemble --apk ../android/worktree/TMessagesProj_App/build/outputs/apk/release/app.apk \
             --version "$VERSION" --host-build "$HOST" --sdk "$ANDROID_HOME" --chaquopy "${runtime[0]}" --out packs
-          cargo run --locked -- check-pair packs "$HOST" "$VERSION" --android android | tee "$RUNNER_TEMP/verification"
+          cargo run --locked -- check-pair packs "$HOST" "$VERSION" --android ../android | tee "$RUNNER_TEMP/verification"
           grep -E '^[0-9a-f]{64}  ' "$RUNNER_TEMP/verification" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: engines-${{ inputs.android_commit }}-${{ matrix.abi }}
-          path: packs/*.egengine
+          path: tooling/packs/*.egengine
           if-no-files-found: error
           retention-days: 7
 
