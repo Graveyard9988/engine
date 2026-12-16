@@ -14,7 +14,7 @@ cargo run --locked --manifest-path engine/Cargo.toml -- extera apply --map > eng
 | fork | `src/fork/helpers/SafeModeHelper.kt` | 1 | +1 |
 | fork | `src/fork/helpers/chat/ChatActionsHelper.kt` | 2 | +2 |
 | fork | `src/fork/helpers/chat/ChatHelper.kt` | 3 | +4 |
-| fork | `src/fork/helpers/dialogs/DrawerHelper.kt` | 1 | +1 |
+| fork | `src/fork/helpers/dialogs/DrawerDialogsMenu.kt` | 1 | +1 |
 | fork | `src/fork/helpers/plugins/PluginManager.kt` | 3 | +3 |
 | fork | `src/fork/helpers/profile/ProfileHelper.kt` | 2 | +2 |
 | fork | `src/fork/ui/settings/PluginInfoActivity.kt` | 4 | +12 |

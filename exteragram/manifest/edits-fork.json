@@ -150,6 +150,7 @@
     },
     {
       "path": "src/fork/helpers/dialogs/DrawerHelper.kt",
+      "moved_to": "src/fork/helpers/dialogs/DrawerDialogsMenu.kt",
       "before": "        val walletAvailable = DialogsMenuConfig.Item.WALLET in stockItems\n",
       "after": "        desu.inugram.helpers.plugins.PythonEngineBridge.addGlobalMenu(instance, io)\n        val walletAvailable = DialogsMenuConfig.Item.WALLET in stockItems\n"
     },
