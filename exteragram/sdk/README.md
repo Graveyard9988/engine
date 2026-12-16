@@ -12,6 +12,33 @@ the build checks 274 public names across 12 modules against the [exteraGram 1.4.
 
 the [upstream binaries](https://github.com/exteraSquad/plugins-pysdk-builds) depend on exteraGram’s Android classes. this provider keeps the adapter for entinyGram and ships it inside the signed engine. generated proxies must use the provider class loader so they can resolve both app and provider interfaces.
 
+## pill stack
+
+In an entinyGram plugin, register a pill in `on_plugin_load`. Users can enable it under hidden pills in Pill Stack.
+Keep the same id across releases to preserve their selection.
+
+```python
+def on_plugin_load(self):
+    self.count = 0
+    self.pill = self.register_pill(
+        "counter", title="Counter", text="0", icon="🔢", color="BLUE",
+        on_click=self.increment, on_long_click=self.reset,
+    )
+
+def increment(self):
+    self.count += 1
+    self.pill.update(text=str(self.count))
+
+def reset(self):
+    self.count = 0
+    self.pill.update(text="0")
+```
+
+Use 1–64 ASCII letters, digits, dots, underscores or hyphens for the id. Pass only the fields that change to
+`update` (`title`, `text`, `icon`, `color`). Icons accept emoji, supported resource names like `pillstack_code`
+or `emoji:<document id>`. Colors accept a palette name or `#RRGGBB`. Both callbacks take no arguments.
+`self.pill.dispose()` removes the pill early. Unloading the plugin removes it automatically.
+
 ## origin
 
 these modules are an independent port for entinyGram, based on the [exteraGram plugin API](https://github.com/exteraSquad/exteraGram/tree/main/plugins-pysdk). the starting sources came from [exteraless](https://github.com/exteraless/exteraless/tree/996db78c7bba8c6fc4e33d85ede9db21141aa12a) with the entinyGram adapter applied. they are maintained here directly. see the [license](../LICENSE) and [provider dependencies](../manifest/sources.json).

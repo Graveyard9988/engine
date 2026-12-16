@@ -1487,6 +1487,24 @@ declare namespace inu {
         verified?: boolean
       }
 
+    interface PillContent {
+      title?: string
+      text?: string
+      icon?: string
+      color?: string
+    }
+
+    interface Pill extends Disposable {
+      update(content: PillContent): void
+      dispose(): void
+    }
+
+    function registerPill(options: PillContent & {
+      id: string
+      onClick(): void
+      onSecondaryClick?(): void
+    }): Pill
+
     /** @experimental Subject to breaking changes between releases. */
     interface DialogEntry extends Disposable {
       /** Replace the content of the row */

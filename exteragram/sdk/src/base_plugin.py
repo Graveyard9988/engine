@@ -765,6 +765,49 @@ def _intent_hook_is_after(kind) -> bool:
 # BasePlugin
 
 
+class Pill:
+    def __init__(self, plugin, pill_id, title, text, icon, color, on_click, on_long_click):
+        from android_utils import R, _bound
+        from java import jclass
+
+        self._click = on_click
+        self._long_click = on_long_click
+        self._handle = None
+        bridge = jclass("desu.inugram.helpers.pillstack.PluginPills")
+        self._handle = bridge.registerPython(
+            plugin._exteraless_plugin_id, pill_id,
+            json.dumps(dict(title=title or pill_id, text=text or title or pill_id,
+                            icon=icon, color=color), ensure_ascii=False),
+            R(_bound(self._dispatch)), R(_bound(self._dispatch_long)) if on_long_click else None,
+        )
+        plugin.register_cleanup(self.dispose)
+
+    def _dispatch(self):
+        if self._handle is not None and self._click is not None:
+            self._click()
+
+    def _dispatch_long(self):
+        if self._handle is not None and self._long_click is not None:
+            self._long_click()
+
+    def on_click(self, callback):
+        self._click = callback
+        return self
+
+    def update(self, *, text=None, color=None, icon=None, title=None):
+        if self._handle is None:
+            return
+        fields = dict(text=text, color=color, icon=icon, title=title)
+        self._handle.update(json.dumps({k: str(v) for k, v in fields.items() if v is not None},
+                                       ensure_ascii=False))
+
+    def dispose(self):
+        handle, self._handle = self._handle, None
+        if handle is not None:
+            handle.dispose()
+        self._click = self._long_click = None
+
+
 class BasePlugin:
     """Base class every plugin must subclass exactly once per module."""
 
@@ -902,6 +945,10 @@ class BasePlugin:
     @stop_event.deleter
     def stop_event(self):
         self.__dict__.pop("stop_event", None)
+
+    def register_pill(self, id, *, title=None, text=None, icon="msg_filled_datausage",
+                      color="NEUTRAL", on_click=None, on_long_click=None):
+        return Pill(self, id, title, text, icon, color, on_click, on_long_click)
 
     def register_cleanup(self, cleanup):
         from extera_utils import lifecycle

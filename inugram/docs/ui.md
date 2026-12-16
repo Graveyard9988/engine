@@ -220,6 +220,35 @@ will usually miss it.
 - actions never show in secret chats.
 - `callback` handles taps. optional `secondaryCallback` handles long taps.
 
+## pill stack
+
+Register a pill once when the plugin loads. It appears under hidden pills in Pill Stack.
+The user can enable it and choose a stack. Keep the same `id` across releases to retain their selection.
+
+```js
+let count = 0
+const pill = inu.ui.registerPill({
+  id: 'counter',
+  title: 'Counter',
+  text: '0',
+  icon: '🔢',
+  color: 'BLUE',
+  onClick() {
+    pill.update({ text: String(++count) })
+  },
+  onSecondaryClick() {
+    count = 0
+    pill.update({ text: '0' })
+  },
+})
+```
+
+Use 1–64 ASCII letters, digits, dots, underscores or hyphens for the id. The id is scoped to your plugin.
+`update` changes only the supplied fields (`title`, `text`, `icon`, `color`). Icons accept emoji, a supported
+resource name such as `pillstack_code`, or `emoji:<document id>`. Colors accept a palette name or `#RRGGBB`.
+Tap and long press callbacks take no arguments. Call `pill.dispose()` to remove it early.
+Unloading the plugin removes the pill automatically. Pills and dialog entries share a limit of 20 per plugin.
+
 ## dialogs
 
 | function | Decsription |
