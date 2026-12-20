@@ -23,7 +23,7 @@ class PluginMetadataError(Exception):
 _METADATA_KEYS = (
     "__id__", "__name__", "__description__", "__author__", "__version__",
     "__icon__", "__app_version__", "__sdk_version__", "__min_version__",
-    "__beta__", "__requirements__", "__permissions__",
+    "__beta__", "__requirements__", "__permissions__", "__category__",
 )
 
 # Permission keys a plugin may declare in ``__permissions__``.
@@ -58,7 +58,7 @@ def _file_key(path: str):
     return (st.st_size, st.st_mtime_ns)
 
 
-_DISK_CACHE_VERSION = 1
+_DISK_CACHE_VERSION = 2
 
 
 def _disk_cache_path(path: str) -> str:
@@ -121,7 +121,7 @@ def import_roots(path: str):
     cached = _roots_cache.get(path)
     if key is not None and cached is not None and cached[0] == key:
         return list(cached[1])
-    with open(path, encoding="utf-8") as source:
+    with open(path, encoding="utf-8-sig") as source:
         tree = ast.parse(source.read(), filename=path)
     roots = list(dict.fromkeys(top_level_import_roots(tree.body)))
     if key is not None:
@@ -133,9 +133,9 @@ def _extract_constants(path: str) -> Dict[str, Any]:
     """Pull top-level literal assignments out of a plugin source without running it."""
     key = _file_key(path)
     try:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(path, "r", encoding="utf-8-sig") as handle:
             source = handle.read()
-    except OSError as e:
+    except (OSError, UnicodeDecodeError) as e:
         raise PluginMetadataError(f"cannot read plugin file {path!r}: {e}")
 
     try:
@@ -176,7 +176,7 @@ def _validate_plugin_id(plugin_id: Any) -> str:
         raise PluginMetadataError("plugin metadata is missing the required __id__ constant")
     if not isinstance(plugin_id, str):
         raise PluginMetadataError(f"__id__ must be a string, got {type(plugin_id).__name__}")
-    if not _ID_PATTERN.match(plugin_id):
+    if not _ID_PATTERN.fullmatch(plugin_id):
         raise PluginMetadataError(
             f"invalid __id__ {plugin_id!r}: must be 2-32 characters, start with a letter "
             "and contain only Latin letters, digits, '_' or '-'"
@@ -202,6 +202,36 @@ def _split_bare(text: str) -> list:
             parts[-1] = parts[-1] + "," + chunk
         else:
             parts.append(chunk)
+    return parts
+
+
+def _split_requirements(text: str) -> list:
+    """Split legacy string declarations, preserving extras, ranges and markers."""
+    parts = []
+    start = depth = 0
+    quote = None
+    for i, char in enumerate(text + "\n"):
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in ("'", '"'):
+            quote = char
+        elif char in "[(":
+            depth += 1
+        elif char in "])":
+            depth = max(0, depth - 1)
+        elif not depth and char in ",\n":
+            item = text[start:i].strip()
+            start = i + 1
+            if not item:
+                continue
+            if parts and item[0] in "<>=!~":
+                parts[-1] += "," + item
+            else:
+                parts.append(item)
+    # Pass unclosed groups to the PEP 508 validator instead of losing them.
+    if start < len(text) and text[start:].strip():
+        parts.append(text[start:].strip())
     return parts
 
 
@@ -234,7 +264,7 @@ def _validate_permissions(declared: Any) -> list:
 def read_metadata(path: str) -> Dict[str, Any]:
     """Read and validate plugin metadata from *path* without executing the module.
 
-    Returns a dict with keys: id, name, description, author, version, icon,
+    Returns a dict with keys: id, name, description, author, version, icon, category,
     app_version, sdk_version, beta, requirements, permissions,
     permissions_declared.
     Raises PluginMetadataError with a human-readable message on any problem.
@@ -278,12 +308,18 @@ def _read_metadata_uncached(path: str) -> Dict[str, Any]:
         # Legacy alias: __min_version__ = "12.5.1" means __app_version__ = ">=12.5.1".
         app_version = f">={min_version}"
 
-    requirements = constants.get("__requirements__") or []
+    category = constants.get("__category__")
+    if not isinstance(category, (str, int)):
+        category = None
+
+    requirements = constants.get("__requirements__")
+    if requirements is None:
+        requirements = []
     # Published plugins write both forms: a list, and a bare string for a single
     # dependency (``__requirements__ = "cachetools"``). Rejecting the string
     # would refuse the plugin outright, so normalise instead.
     if isinstance(requirements, str):
-        requirements = _split_bare(requirements)
+        requirements = _split_requirements(requirements)
     if not isinstance(requirements, (list, tuple)) \
             or not all(isinstance(item, str) for item in requirements):
         raise PluginMetadataError("__requirements__ must be a string or a list of PEP 508 strings")
@@ -299,6 +335,7 @@ def _read_metadata_uncached(path: str) -> Dict[str, Any]:
         "author": constants.get("__author__") or "",
         "version": version,
         "icon": constants.get("__icon__"),
+        "category": category,
         "app_version": app_version,
         "sdk_version": constants.get("__sdk_version__"),
         "beta": bool(constants.get("__beta__", False)),
@@ -375,7 +412,7 @@ def get_metadata(file_path):
         if os.path.getsize(file_path) > MAX_SOURCE_BYTES:
             raise ValueError("file is too large")
 
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(file_path, "r", encoding="utf-8-sig") as f:
             source = f.read()
 
         for statement in _metadata_statements(source):

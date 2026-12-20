@@ -2896,11 +2896,8 @@ def _ensure_requirements(plugin_id: str, requirements) -> None:
     finally:
         _context_state.engine_write = previous
 
-    import importlib.util
-    for raw in requirements:
-        name = re.split(r"[\s\[<>=!~;]", str(raw).strip(), 1)[0]
-        if not name:
-            continue
+    for requirement in pip_controller._active_requirements(requirements).values():
+        name = requirement.name
         if _dependency_available(name):
             continue
         raise RuntimeError(

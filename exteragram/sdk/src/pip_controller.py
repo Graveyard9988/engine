@@ -78,7 +78,8 @@ _MAX_WHEEL_BYTES = 250 * 1024 * 1024
 
 _lock = threading.RLock()
 _pypi_cache = {}          # normalized name -> PyPI JSON dict
-_sys_path_added = set()   # extracted package dirs already on sys.path
+# Serialize installs and removals without holding the manifest lock during HTTP.
+_mutation_lock = threading.RLock()
 _manifest_cache = None    # manifest dict, loaded lazily
 
 
@@ -118,14 +119,24 @@ def _load_manifest() -> dict:
     with _lock:
         if _manifest_cache is not None:
             return _manifest_cache
+        path = _manifest_path()
         try:
-            with open(_manifest_path(), "r", encoding="utf-8") as handle:
+            with open(path, "r", encoding="utf-8") as handle:
                 data = json.load(handle)
             if not isinstance(data, dict) or not isinstance(data.get("packages"), dict):
                 raise ValueError("bad manifest shape")
-            _manifest_cache = data
-        except Exception:
-            _manifest_cache = {"packages": {}}
+            for name, entry in data["packages"].items():
+                if not isinstance(entry, dict) or not isinstance(entry.get("version"), str) \
+                        or not isinstance(entry.get("plugins"), list) \
+                        or not all(isinstance(owner, str) for owner in entry["plugins"]) \
+                        or not isinstance(entry.get("path"), (str, type(None))):
+                    raise ValueError(f"invalid package record for {name!r}")
+        except FileNotFoundError:
+            data = {"packages": {}}
+        except (OSError, ValueError) as exc:
+            # Never treat unreadable ownership data as an empty first install.
+            raise RuntimeError(f"Cannot read shared dependency manifest: {exc}") from exc
+        _manifest_cache = data
         return _manifest_cache
 
 
@@ -133,10 +144,18 @@ def _save_manifest() -> None:
     with _lock:
         if _manifest_cache is None:
             return
-        tmp = _manifest_path() + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as handle:
-            json.dump(_manifest_cache, handle, indent=2, sort_keys=True)
-        os.replace(tmp, _manifest_path())
+        path = _manifest_path()
+        tmp = path + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as handle:
+                json.dump(_manifest_cache, handle, indent=2, sort_keys=True)
+            os.replace(tmp, path)
+        except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
 
 
 def _normalize(name: str) -> str:
@@ -146,22 +165,22 @@ def _normalize(name: str) -> str:
 
 def _ensure_on_sys_path(path: str) -> None:
     with _lock:
-        if path not in _sys_path_added:
-            if path not in sys.path:
-                sys.path.insert(0, path)
-            _sys_path_added.add(path)
+        if path not in sys.path:
+            sys.path.insert(0, path)
 
 
 def restore_sys_path() -> None:
     """Re-add every already-installed package to sys.path (engine start)."""
-    try:
-        manifest = _load_manifest()
-    except Exception:
-        return
-    for entry in list(manifest["packages"].values()):
-        path = entry.get("path")
-        if path and os.path.isdir(path):
-            _ensure_on_sys_path(path)
+    with _lock:
+        try:
+            manifest = _load_manifest()
+        except RuntimeError as exc:
+            print(f"[exteraless:pip] {exc}", file=sys.stderr)
+            return
+        for entry in manifest["packages"].values():
+            path = entry.get("path")
+            if path and os.path.isdir(path):
+                _ensure_on_sys_path(path)
 
 
 # PyPI resolution
@@ -269,6 +288,10 @@ def _bundled_names() -> str:
 def _pick_pure_wheel(pypi_data: dict, requirement: Requirement):
     """-> (Version, file dict) of the newest satisfying pure-Python wheel."""
     python_version = platform.python_version()
+    exact_pin = any(
+        spec.operator in ("==", "===") and not spec.version.endswith(".*")
+        for spec in requirement.specifier
+    )
     best = None
     releases = pypi_data.get("releases") or {}
     for version_text, files in releases.items():
@@ -278,7 +301,9 @@ def _pick_pure_wheel(pypi_data: dict, requirement: Requirement):
             continue
         if not requirement.specifier.contains(version, prereleases=None):
             continue
-        for file_info in files or []:
+        for file_info in sorted(files or [], key=lambda item: bool(item.get("yanked"))):
+            if file_info.get("yanked") and not exact_pin:
+                continue
             filename = file_info.get("filename") or ""
             if file_info.get("packagetype") != "bdist_wheel" \
                     or not filename.endswith(_PURE_WHEEL_SUFFIXES):
@@ -369,6 +394,8 @@ def _download_and_install(normalized_name: str, version: Version, file_info: dic
     except Exception:
         shutil.rmtree(target, ignore_errors=True)
         raise
+    # A previous import while the directory was missing may have cached None.
+    sys.path_importer_cache.pop(target, None)
     return target
 
 
@@ -383,7 +410,15 @@ def ensure_requirements(plugin_id: str, requirements) -> None:
     """
     if not requirements:
         return
-    parsed = []
+    parsed = _active_requirements(requirements)
+    with _mutation_lock:
+        for name, requirement in parsed.items():
+            _ensure_package(plugin_id, name, requirement)
+
+
+def _active_requirements(requirements) -> dict:
+    """Resolve the same marker-filtered names for installation and import checks."""
+    parsed = {}
     for raw in requirements:
         try:
             requirement = Requirement(str(raw))
@@ -391,82 +426,121 @@ def ensure_requirements(plugin_id: str, requirements) -> None:
             raise RuntimeError(f"invalid requirement {raw!r}: {e}")
         if requirement.marker is not None and not requirement.marker.evaluate():
             continue  # base marker support: python_version/sys_platform & co.
-        parsed.append(requirement)
-
-    for requirement in parsed:
+        if requirement.url is not None:
+            raise RuntimeError(f"{requirement.name}: direct URL requirements are unsupported; use a PyPI version specifier")
         name = _normalize(requirement.name)
-        with _lock:
-            manifest = _load_manifest()
-            existing = manifest["packages"].get(name)
+        if name in parsed:
+            parsed[name].specifier &= requirement.specifier
+        else:
+            parsed[name] = requirement
+    return parsed
 
-        if existing is not None:
-            installed = Version(existing["version"])
-            if requirement.specifier.contains(installed, prereleases=True):
-                with _lock:
-                    plugins = existing.setdefault("plugins", [])
-                    if plugin_id not in plugins:
-                        plugins.append(plugin_id)
-                        _save_manifest()
-                if os.path.isdir(existing.get("path") or ""):
-                    _ensure_on_sys_path(existing["path"])
-                continue
+
+def _ensure_package(plugin_id: str, name: str, requirement: Requirement) -> None:
+    with _lock:
+        manifest = _load_manifest()
+        existing = manifest["packages"].get(name)
+
+    if existing is not None:
+        installed = Version(existing["version"])
+        if not requirement.specifier.contains(installed, prereleases=True):
             others = ", ".join(existing.get("plugins") or ()) or "other plugins"
             raise RuntimeError(
                 f"Dependency conflict: {name} {existing['version']} is already "
                 f"installed for {others}, but {plugin_id!r} requires "
                 f"'{requirement}'")
 
-        bundled = bundled_version(requirement.name)
-        if bundled is not None:
-            if not requirement.specifier.contains(bundled, prereleases=True):
-                print(f"[exteraless:pip] {plugin_id!r} wants '{requirement}', "
-                      f"the build ships {bundled} — using it anyway",
-                      file=sys.stderr)
-            continue
-        if is_provided(requirement.name):
-            print(f"[exteraless:pip] '{requirement}' is already in the build",
-                  file=sys.stderr)
-            continue
+        path = existing.get("path")
+        if not path or not os.path.isdir(path):
+            # Other plugins may require a tighter pin than the new caller.
+            pinned = Requirement(f"{name}=={installed}")
+            version, info = _pick_pure_wheel(_fetch_pypi_json(name), pinned)
+            if version != installed:
+                raise RuntimeError(f"Cannot restore {name} {installed}")
+            path = _download_and_install(name, version, info)
 
-        pypi_data = _fetch_pypi_json(name)
-        version, file_info = _pick_pure_wheel(pypi_data, requirement)
-        path = _download_and_install(name, version, file_info)
-        with _lock:
-            manifest = _load_manifest()
-            manifest["packages"][name] = {
-                "version": str(version),
-                "path": path,
-                "plugins": [plugin_id],
-            }
-            _save_manifest()
+        plugins = list(existing.get("plugins", []))
+        if plugin_id not in plugins:
+            plugins.append(plugin_id)
+        if plugins != existing.get("plugins") or path != existing.get("path"):
+            _record_package(name, dict(existing, plugins=plugins, path=path))
         _ensure_on_sys_path(path)
+        return
+
+    bundled = bundled_version(requirement.name)
+    if bundled is not None:
+        if not requirement.specifier.contains(bundled, prereleases=True):
+            print(f"[exteraless:pip] {plugin_id!r} wants '{requirement}', "
+                  f"the build ships {bundled} — using it anyway",
+                  file=sys.stderr)
+        return
+    if is_provided(requirement.name):
+        print(f"[exteraless:pip] '{requirement}' is already in the build",
+              file=sys.stderr)
+        return
+
+    pypi_data = _fetch_pypi_json(name)
+    version, file_info = _pick_pure_wheel(pypi_data, requirement)
+    path = _download_and_install(name, version, file_info)
+    _record_package(name, {"version": str(version), "path": path, "plugins": [plugin_id]})
+    _ensure_on_sys_path(path)
+
+
+def _record_package(name: str, entry: dict) -> None:
+    with _lock:
+        packages = _load_manifest()["packages"]
+        previous = packages.get(name)
+        packages[name] = entry
+        try:
+            _save_manifest()
+        except Exception:
+            if previous is None:
+                del packages[name]
+            else:
+                packages[name] = previous
+            raise
 
 
 def remove_requirements(plugin_id: str) -> None:
     """Drop *plugin_id* from every package's refcount; remove orphans."""
-    _bundled_versions.clear()
-    _provided.clear()
-    with _lock:
+    with _mutation_lock, _lock:
+        _bundled_versions.clear()
+        _provided.clear()
         manifest = _load_manifest()
+        previous = manifest["packages"]
+        updated = previous.copy()
         removed_paths = []
-        for name in list(manifest["packages"]):
-            entry = manifest["packages"][name]
-            plugins = entry.setdefault("plugins", [])
-            if plugin_id in plugins:
-                plugins.remove(plugin_id)
-            if not plugins:
-                path = entry.get("path")
-                if path:
-                    shutil.rmtree(path, ignore_errors=True)
-                    removed_paths.append(path)
-                del manifest["packages"][name]
-        _save_manifest()
+        for name, entry in previous.items():
+            if plugin_id not in entry["plugins"]:
+                continue
+            owners = [owner for owner in entry["plugins"] if owner != plugin_id]
+            if owners:
+                updated[name] = dict(entry, plugins=owners)
+            else:
+                del updated[name]
+                if entry.get("path"):
+                    removed_paths.append(entry["path"])
+        if updated == previous:
+            return
+
+        # Commit ownership first. A failed write must leave live files intact.
+        manifest["packages"] = updated
+        try:
+            _save_manifest()
+        except Exception:
+            manifest["packages"] = previous
+            raise
+        retained = {entry.get("path") for entry in updated.values()}
         for path in removed_paths:
-            _sys_path_added.discard(path)
+            if path in retained:
+                continue
+            shutil.rmtree(path, ignore_errors=True)
+            sys.path_importer_cache.pop(path, None)
             while path in sys.path:
                 sys.path.remove(path)
 
 
 def installed_packages() -> dict:
     """Snapshot of the manifest (name -> entry); for diagnostics/dev-server."""
-    return json.loads(json.dumps(_load_manifest()["packages"]))
+    with _lock:
+        return json.loads(json.dumps(_load_manifest()["packages"]))

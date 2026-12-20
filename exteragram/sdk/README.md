@@ -42,3 +42,21 @@ or `emoji:<document id>`. Colors accept a palette name or `#RRGGBB`. Both callba
 ## origin
 
 these modules are an independent port for entinyGram, based on the [exteraGram plugin API](https://github.com/exteraSquad/exteraGram/tree/main/plugins-pysdk). the starting sources came from [exteraless](https://github.com/exteraless/exteraless/tree/996db78c7bba8c6fc4e33d85ede9db21141aa12a) with the entinyGram adapter applied. they are maintained here directly. see the [license](../LICENSE) and [provider dependencies](../manifest/sources.json).
+
+## Offline metadata check
+
+With Python 3.11 and `packaging` installed, run the following from `exteragram/sdk`.
+
+```sh
+python check_plugin.py example.plugin another.py
+```
+
+The checker reads plain Python source without executing it, installing packages or creating a cache beside the input. It prints one JSON record per file and exits with status 1 if any check fails. It reports literal metadata, declared permissions, dependency syntax and import roots. It does not evaluate Android markers, verify plugin safety or test runtime hooks. Elyx archives are outside the scope of this command.
+
+Plain plugins declare literal `__id__` and `__name__` values at module level and normally define a subclass of `BasePlugin` from `base_plugin`. The loader calls `on_plugin_load` when implemented. For dependencies prefer a list such as `__requirements__ = ["demo[one,two]>=1,<3", "other"]` to avoid ambiguous separators. The provider also accepts legacy comma-separated strings.
+
+## Shared dependency resolution
+
+The Android loader checks markers before combining constraints for each normalized package name. It installs compatible pure-Python wheels from PyPI. Active direct URL requirements are unsupported and fail before any package is installed. The offline checker validates syntax only, so a valid URL requirement can still fail at load time.
+
+For new installs, version ranges and wildcard pins skip yanked wheels. An exact pin can still select a yanked wheel if no matching non-yanked file is available. If a shared installation directory disappears, the loader requests the recorded version to preserve other plugins' constraints. Removing one plugin keeps packages still owned by another.

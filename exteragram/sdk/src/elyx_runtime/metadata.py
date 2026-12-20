@@ -74,7 +74,7 @@ def _exec_python_mapping(name: str, source: str) -> Dict[str, Any]:
 def parse_mapping_file(name: str, data: bytes, *, what: str = "metainfo") -> Dict[str, Any]:
     """Parse a YAML/JSON/Python file into a plain mapping."""
     try:
-        text = data.decode("utf-8")
+        text = data.decode("utf-8-sig")
     except UnicodeDecodeError as e:
         raise MetainfoError(f"{what} file {name} is not valid UTF-8: {e}")
     lowered = name.lower()
@@ -97,7 +97,7 @@ def parse_mapping_file(name: str, data: bytes, *, what: str = "metainfo") -> Dic
 # Validation / normalization
 
 def validate_plugin_id(plugin_id: Any) -> str:
-    if not isinstance(plugin_id, str) or not _ID_PATTERN.match(plugin_id):
+    if not isinstance(plugin_id, str) or not _ID_PATTERN.fullmatch(plugin_id):
         raise MetainfoError(
             f"invalid plugin id {plugin_id!r}: must be 2-32 characters of "
             "ASCII letters, digits and '_'"
@@ -109,7 +109,8 @@ def _parse_requirements(value: Any) -> list:
     if value is None or value == "":
         return []
     if isinstance(value, str):
-        return [item.strip() for item in value.split(",") if item.strip()]
+        from extera_utils.metadata_parser import _split_requirements
+        return _split_requirements(value)
     if isinstance(value, (list, tuple)) and all(isinstance(item, str) for item in value):
         return list(value)
     raise MetainfoError(
