@@ -477,6 +477,11 @@
     },
     {
       "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "        if (p.sdkVersion != null && !checkVersionConstraint(p.sdkVersion, PluginsConstants.SDK_VERSION)) {\n            return \"requires sdk \" + p.sdkVersion;\n        }\n",
+      "after": "        // entiny: __sdk_version__ is not enforced, a missing api fails at load with its own error\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
       "before": "return preferences != null && preferences.getBoolean(PluginsConstants.KEY_ENGINE_ENABLED, false);",
       "after": "return desu.inugram.InuConfig.PYTHON_PLUGINS.getValue() && preferences != null && preferences.getBoolean(PluginsConstants.KEY_ENGINE_ENABLED, false);"
     },
