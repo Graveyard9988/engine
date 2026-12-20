@@ -177,6 +177,12 @@ jobs:
           cargo run --locked --manifest-path engine/Cargo.toml --features python -- extera check-sdk --provider engine/exteragram/engine
           mkdir -p ~/.gradle
           echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
+          echo 'kotlin.daemon.jvmargs=-Xmx3072m' >> ~/.gradle/gradle.properties
+          sudo fallocate -l 10G /mnt/provider.swap
+          sudo chmod 600 /mnt/provider.swap
+          sudo mkswap /mnt/provider.swap
+          sudo swapon /mnt/provider.swap
+          free -h
           cargo install cargo-ndk --version 4.1.2 --locked
           for project in worktree/TMessagesProj/jni/rust-bundle src/native worktree/TMessagesProj/jni/gram-wallet; do
             (cd "$project" && rustup target add ${{ matrix.abi == 'armeabi-v7a' && 'armv7-linux-androideabi' || 'aarch64-linux-android' }} && cargo --version && rustc --version)
