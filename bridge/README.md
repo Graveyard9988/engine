@@ -2,7 +2,7 @@
 
 the published ARM64 APK includes plugin settings, the permission and scanning UI, Java and Kotlin hooks, the Python bridge and the trusted P-256 public key. it omits the engine binaries. A fresh installation keeps both engines off. opening Plugins shows installation choices. opening Plugins checks the signed catalog for installed engines. the archive download waits for a second confirmation showing the signed version and size.
 
-the build workflow uses the normal plugin-capable checkout with `-Pinu.external.engines=true`, `-Pinu.engine.hostBuild=<40 hex digits>` and `-Pinu.engine.publicKey=<Base64 DER SPKI>`. the Android copy of `src/engine/public-key.spki` must match the public key in [entinyGram/engine](https://github.com/entinyGram/engine). production builds use the full Android commit. A local preview uses a separate fingerprint of its inputs. installing an APK with a different fingerprint requires matching engine downloads. plugin files and preferences are retained.
+the build workflow uses the normal plugin-capable checkout with `-Pinu.external.engines=true`, `-Pinu.engine.hostBuild=<40 hex digits>` and `-Pinu.engine.publicKey=<Base64 DER SPKI>`. the Android copy of `src/engine/public-key.spki` must match the public key in [entinyGram/engine](https://github.com/entinyGram/engine). production builds use the full Android commit. A local preview uses a separate fingerprint of its inputs. the fingerprint does not limit which packs the app installs, see verification. plugin files and preferences are retained.
 
 ## preparation
 
@@ -32,7 +32,7 @@ The SDK check uses Java 17 or later, Android platform 36 and the Android command
 
 ## verification
 
-the app fetches `catalog.json` and `catalog.sig` from the release named `engines-<hostBuild>`. no GitHub credentials are shipped. the verifier authenticates the raw catalog bytes before reading the JSON, checks the selected target and rejects expired or rolled-back remote metadata. it checks the archive length and SHA-256 while writing it into private no-backup storage. each file must match the manifest, the allowed inventory and the expected ABI.
+the app fetches `catalog.json` and `catalog.sig` from the latest release of this repository. it takes the entries that match its `hostApi`, process ABI and Android API level, whatever their `hostBuild`, and downloads each package from the release the entry names. any app build picks up the latest packs, so when a change breaks them, raise `HOST_API` in the app and publish packs with the new `hostApi`. no GitHub credentials are shipped. the verifier authenticates the raw catalog bytes before reading the JSON, checks the selected target and rejects expired or rolled-back remote metadata. it checks the archive length and SHA-256 while writing it into private no-backup storage. each file must match the manifest, the allowed inventory and the expected ABI.
 
 A cached engine is reverified with its signed receipt on each cold start. loading uses a fresh read-only stage. A failed boot leaves a marker to stop crash loops. removing an active engine requires a restart to release its native libraries. user-installed plugins remain on disk.
 

@@ -44,13 +44,15 @@ the illustrative digest/size above are not for a real engine. see fixtures-catal
 for an internally consistent, signed **non-executable test fixture**.
 
 - IDs are restricted to `extera` and `inugram`. ABIs to `arm64-v8a` and `x86_64`.
-- `hostBuild` is an exact opaque build fingerprint, **not a semver range**. the host
-  must generate/provision its own fingerprint from actual host ABI/build inputs;
-  a Git commit alone is insufficient when uncommitted code changes the interface.
+- `hostBuild` is an exact opaque build fingerprint, **not a semver range**. it names
+  the build a pack was made from and its release tag. the Android client does not
+  compare it with its own build; `catalog verify --host-build` still does.
 - `hostApi`, process ABI and Android API interval must match. the ABI is the running
   process ABI, not merely the first CPU ABI the device advertises.
 - artifact maximum is 134,217,728 bytes (128 MiB). catalog maximum is 64 entries.
-- one catalog entry per `(id, hostBuild, hostApi, abi)` is allowed.
+- one catalog entry per `(id, hostBuild, hostApi, abi)` is allowed. the Android client
+  also rejects a catalog where two entries for one engine match its `hostApi`, ABI
+  and API level.
 - all numeric fields are safe JSON integers. timestamp values are Unix seconds.
 - A catalog from more than five minutes in the future, expired catalog, or a
   sequence below the caller's persisted floor is rejected for new installs.
@@ -61,7 +63,7 @@ for an internally consistent, signed **non-executable test fixture**.
 - release tag and artifact name are safe single-segment tokens. no catalog URL,
   repository, class name or arbitrary entrypoint is accepted.
 - `artifactUrl()` derives only `https://github.com/entinyGram/engine/releases/download/<tag>/<asset>`.
-  Android additionally checks the exact tag and basename for the selected host, engine and version.
+  Android additionally checks the exact tag and basename for the entry's `hostBuild`, engine and version.
 
 ## commands
 
