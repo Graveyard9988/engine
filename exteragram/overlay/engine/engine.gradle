@@ -1,6 +1,8 @@
 def engineRoot = file('../../engine/exteragram/engine')
 def engineRepo = engineRoot.parentFile.parentFile
 
+// entiny: Chaquopy needs minSdk 24 and this APK is only a source of engine classes, not the shipped host.
+android.defaultConfig.minSdk = 24
 android.sourceSets.main.java.srcDir new File(engineRoot, 'java')
 def legacyJavaRoot = file('src/main/java').absolutePath.replace('\\', '/') + '/'
 android.sourceSets.main.java.exclude { entry ->
