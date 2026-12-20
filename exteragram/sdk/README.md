@@ -55,6 +55,8 @@ The checker reads plain Python source without executing it, installing packages 
 
 Plain plugins declare literal `__id__` and `__name__` values at module level and normally define a subclass of `BasePlugin` from `base_plugin`. The loader calls `on_plugin_load` when implemented. For dependencies prefer a list such as `__requirements__ = ["demo[one,two]>=1,<3", "other"]` to avoid ambiguous separators. The provider also accepts legacy comma-separated strings.
 
+For offline tests install `packaging` and `PyYAML`, then run `python -m unittest discover -s tests`.
+
 ## Shared dependency resolution
 
 The Android loader checks markers before combining constraints for each normalized package name. It installs compatible pure-Python wheels from PyPI. Active direct URL requirements are unsupported and fail before any package is installed. The offline checker validates syntax only, so a valid URL requirement can still fail at load time.
