@@ -9,6 +9,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import app.exteraless.plugins.Plugin
 import app.exteraless.plugins.PluginsController
+import app.exteraless.plugins.models.CustomSetting
+import com.chaquo.python.PyObject
+import com.chaquo.python.Python
 import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
@@ -29,6 +32,7 @@ open class PythonPluginSettingsActivity(
     private var targetSetting: String? = null,
     private val path: List<String> = emptyList(),
     private val pageTitle: String? = null,
+    private val builder: PyObject? = null,
 ) : SettingsPageActivity() {
     private val controller get() = PluginsController.getInstance()
     private var rows = emptyList<JSONObject>()
@@ -54,7 +58,7 @@ open class PythonPluginSettingsActivity(
     override fun createView(context: Context): View {
         sliders.clear()
         return super.createView(context).also {
-            if (path.isEmpty()) {
+            if (path.isEmpty() && builder == null) {
                 resetItem = simpleActionBar.createMenu().addItem(0, R.drawable.msg_reset).also { item ->
                     item.contentDescription = LocaleController.getString(R.string.PluginsResetSettings)
                     item.setOnClickListener { reset() }
@@ -78,7 +82,7 @@ open class PythonPluginSettingsActivity(
 
     fun reloadRows() {
         try {
-            var data = JSONArray(controller.getPluginSettingsJson(plugin.id) ?: "[]")
+            var data = JSONArray(settingsJson() ?: "[]")
             for (owner in path) {
                 val holder = (0 until data.length()).mapNotNull { data.optJSONObject(it) }.firstOrNull { identity(it) == owner }
                 data = holder?.optJSONArray("sub_page") ?: JSONArray()
@@ -91,6 +95,12 @@ open class PythonPluginSettingsActivity(
         }
         updateResetItem()
         listView?.adapter?.update(true)
+    }
+
+    private fun settingsJson(): String? {
+        if (builder == null) return controller.getPluginSettingsJson(plugin.id)
+        return Python.getInstance().getModule("extera_utils.plugin_loader")
+            .callAttr("get_sub_page_json", plugin.id, builder).toString()
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
@@ -203,8 +213,13 @@ open class PythonPluginSettingsActivity(
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when (item.id) {
             RESET -> reset()
-            else -> rowsByItem[item]?.let { clickRow(it, item, view) }
+            else -> rowsByItem[item]?.let { clickRow(it, item, view) } ?: openBuilderPage(item)
         }
+    }
+
+    private fun openBuilderPage(item: UItem) {
+        val callback = (item.settingItem as? CustomSetting)?.createSubFragmentCallback ?: return
+        presentFragment(PythonPluginSettingsActivity(plugin, null, builder = callback))
     }
 
     private fun clickRow(row: JSONObject, item: UItem, view: View) {
@@ -217,9 +232,13 @@ open class PythonPluginSettingsActivity(
             }
             "input", "edittext" -> input(row)
             "custom", "text" -> {
-                if (row.optJSONArray("sub_page") != null) openSubpage(row)
-                else optional(row, "callback_id")?.let { controller.dispatchSettingClick(plugin.id, it, view) }
-                    ?: controller.dispatchSettingsCustomClick(plugin.id, item, view, false)
+                if (row.optJSONArray("sub_page") != null) {
+                    openSubpage(row)
+                    return
+                }
+                val callback = optional(row, "callback_id")
+                if (callback != null) controller.dispatchSettingClick(plugin.id, callback, view)
+                else if (!controller.dispatchSettingsCustomClick(plugin.id, item, view, false)) return
                 reloadRows()
             }
         }
@@ -320,7 +339,7 @@ open class PythonPluginSettingsActivity(
     }
 
     private fun openSubpage(row: JSONObject, target: String? = null) {
-        presentFragment(PythonPluginSettingsActivity(plugin, target, path + identity(row), title(row)))
+        presentFragment(PythonPluginSettingsActivity(plugin, target, path + identity(row), title(row), builder))
     }
 
     private fun showTarget() {

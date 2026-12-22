@@ -3756,6 +3756,29 @@ def get_settings_json(plugin_id: str) -> str:
     return result
 
 
+def get_sub_page_json(plugin_id: str, builder) -> str:
+    """Rows of a page a plugin opens itself by clicking an item that carries a builder."""
+    record = plugins.get(plugin_id)
+    if record is None:
+        return "[]"
+    pending = replace(record, click_callbacks={}, change_callbacks={}, custom_views={})
+    scope = "builder:" + getattr(builder, "__name__", "")
+    out = []
+    identities = {}
+    for index, item in enumerate(builder() or []):
+        try:
+            entry = _serialize_setting_item(item, pending, scope, index, identities)
+        except Exception as e:
+            record.instance.log(f"settings item skipped: {type(e).__name__}: {e}")
+            continue
+        if entry is not None:
+            out.append(entry)
+    record.click_callbacks.update(pending.click_callbacks)
+    record.change_callbacks.update(pending.change_callbacks)
+    record.custom_views.update(pending.custom_views)
+    return json.dumps(out, ensure_ascii=False)
+
+
 def release_settings(plugin_id: str) -> None:
     record = plugins.get(plugin_id)
     if record is None:
