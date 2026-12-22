@@ -1,6 +1,6 @@
 # engine catalog
 
-the Android app pins the release public key. each release contains a signed catalog and two engine archives. the catalog links a precise host fingerprint to the version, ABI, API range, size and SHA-256 of each archive. structural validation and Android runtime tests are separate checks.
+the Android app pins the release public key. each release contains a signed catalog and two engine archives. the catalog records the build each pack was made from, with the version, ABI, API range, size and SHA-256 of each archive. structural validation and Android runtime tests are separate checks.
 
 Run these commands from the engine repository root with stable Rust. The Android Java verifier independently checks the detached DER signature.
 

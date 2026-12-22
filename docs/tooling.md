@@ -6,7 +6,7 @@ The Rust sources are grouped under [packaging](../tools/src/packaging/) for arch
 
 ## Android callers
 
-Pin the engine revision containing this migration. In the sparse checkout in `apk.yml`, add `/Cargo.toml`, `/Cargo.lock` and `/tools/src/`. Remove `/exteragram/lib/`. Keep the existing bridge, scanner host, manifests, selected overlays and inugram JSON inputs.
+`apk.yml` checks out engine `main`, without a `ref:` pin. In the sparse checkout in `apk.yml`, add `/Cargo.toml`, `/Cargo.lock` and `/tools/src/`. Remove `/exteragram/lib/`. Keep the existing bridge, scanner host, manifests, selected overlays and inugram JSON inputs.
 
 Run from the Android checkout unless the row specifies another directory. Cargo preserves the caller's working directory for APK and pack paths.
 

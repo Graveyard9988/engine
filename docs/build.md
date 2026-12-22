@@ -11,7 +11,7 @@ run commands from the repository root.
 
 the Android app contains the plugin bridge, permission UI, scanner and public verification key. the extera package carries its own copy of the common native libraries so it works independently of the JavaScript switch. both copies must match byte for byte.
 
-each [release](https://github.com/entinyGram/engine/releases) uses the tag `engines-<hostBuild>`. A fresh release contains two `.egengine` files, `catalog.json` and `catalog.sig`. later releases for that build retain previous archives. the signed catalog selects the current pair. the signature covers the catalog bytes, including the exact host identity, engine version, ABI, file size and SHA-256 of each package. the Android client verifies the signed metadata and payload on download and again before loading a cached engine. A signature identifies the publisher and detects changes. only install plugins you trust.
+each [release](https://github.com/entinyGram/engine/releases) uses the tag `engines-<hostBuild>`. A fresh release contains two `.egengine` files, `catalog.json` and `catalog.sig`. later releases for that build retain previous archives. the signed catalog selects the current pair. the signature covers the catalog bytes, including the exact host identity, engine version, ABI, file size and SHA-256 of each package. the Android client verifies the signed metadata and payload on download and again before loading a cached engine. the app is not tied to an Android commit: it reads the catalog of the latest release and takes the entries that match its `hostApi`, ABI and Android version, whatever their `hostBuild`. A signature identifies the publisher and detects changes. only install plugins you trust.
 
 ## building
 
@@ -25,7 +25,7 @@ the Android project supplies [the host and native sources](https://github.com/en
 
 ## updating an existing android build
 
-use a higher version such as `0.1.0-beta.4` after `0.1.0-beta.3`. the Android build identity stays fixed. A new catalog must have a higher sequence number and target the same release channel, host, API and ABI. keep the bridge and the shared native libraries compatible across both engines. use a new Android build when that contract changes.
+use a higher version such as `0.1.0-beta.4` after `0.1.0-beta.3`. the Android build identity stays fixed. A new catalog must have a higher sequence number and target the same release channel, host, API and ABI. keep the bridge and the shared native libraries compatible across both engines. when that contract changes, raise `HOST_API` in the app and publish packs with the new `hostApi`.
 
 - **published Android build** — Run **Build signed engine packs** with the original full Android commit, the new version and **Update an existing release for this Android build**. leave publishing off to test the build. enable publishing to request review.
 - **local preview APK** — Create an unpublished prerelease draft tagged `engines-<host>-<version>` with exactly the two new versioned packages. under **Sign a reviewed ARM64 preview**, select **Update a published preview from a versioned draft** and enter its ID, the original host fingerprint, the new version and both SHA-256 values. the draft remains unpublished. the signed pair goes to the existing preview.
