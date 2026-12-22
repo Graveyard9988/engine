@@ -26,7 +26,7 @@ public class PluginSettingsActivity extends desu.inugram.ui.settings.PythonPlugi
     }
 
     public PluginSettingsActivity(Plugin plugin, String target) {
-        super(plugin, target, Collections.emptyList(), null);
+        super(plugin, target, Collections.emptyList(), null, null);
         this.plugin = plugin;
     }
 
