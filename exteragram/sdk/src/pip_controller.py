@@ -411,9 +411,33 @@ def ensure_requirements(plugin_id: str, requirements) -> None:
     if not requirements:
         return
     parsed = _active_requirements(requirements)
+    if not parsed:
+        return
     with _mutation_lock:
-        for name, requirement in parsed.items():
-            _ensure_package(plugin_id, name, requirement)
+        previous = _load_manifest()["packages"]
+        updated = previous.copy()
+        paths = []
+        created = []
+        try:
+            for name, requirement in parsed.items():
+                entry = _prepare_package(plugin_id, name, requirement, previous.get(name))
+                if entry is None:
+                    continue
+                updated[name] = entry
+                paths.append(entry["path"])
+                if name not in previous:
+                    created.append(entry["path"])
+            with _lock:
+                if updated != previous:
+                    _commit_packages(updated)
+        except Exception:
+            # Keep repairs of packages that already belong to other plugins.
+            for path in created:
+                shutil.rmtree(path, ignore_errors=True)
+                sys.path_importer_cache.pop(path, None)
+            raise
+        for path in paths:
+            _ensure_on_sys_path(path)
 
 
 def _active_requirements(requirements) -> dict:
@@ -436,11 +460,7 @@ def _active_requirements(requirements) -> dict:
     return parsed
 
 
-def _ensure_package(plugin_id: str, name: str, requirement: Requirement) -> None:
-    with _lock:
-        manifest = _load_manifest()
-        existing = manifest["packages"].get(name)
-
+def _prepare_package(plugin_id: str, name: str, requirement: Requirement, existing):
     if existing is not None:
         installed = Version(existing["version"])
         if not requirement.specifier.contains(installed, prereleases=True):
@@ -462,10 +482,7 @@ def _ensure_package(plugin_id: str, name: str, requirement: Requirement) -> None
         plugins = list(existing.get("plugins", []))
         if plugin_id not in plugins:
             plugins.append(plugin_id)
-        if plugins != existing.get("plugins") or path != existing.get("path"):
-            _record_package(name, dict(existing, plugins=plugins, path=path))
-        _ensure_on_sys_path(path)
-        return
+        return dict(existing, plugins=plugins, path=path)
 
     bundled = bundled_version(requirement.name)
     if bundled is not None:
@@ -482,23 +499,18 @@ def _ensure_package(plugin_id: str, name: str, requirement: Requirement) -> None
     pypi_data = _fetch_pypi_json(name)
     version, file_info = _pick_pure_wheel(pypi_data, requirement)
     path = _download_and_install(name, version, file_info)
-    _record_package(name, {"version": str(version), "path": path, "plugins": [plugin_id]})
-    _ensure_on_sys_path(path)
+    return {"version": str(version), "path": path, "plugins": [plugin_id]}
 
 
-def _record_package(name: str, entry: dict) -> None:
-    with _lock:
-        packages = _load_manifest()["packages"]
-        previous = packages.get(name)
-        packages[name] = entry
-        try:
-            _save_manifest()
-        except Exception:
-            if previous is None:
-                del packages[name]
-            else:
-                packages[name] = previous
-            raise
+def _commit_packages(updated: dict) -> None:
+    manifest = _load_manifest()
+    previous = manifest["packages"]
+    manifest["packages"] = updated
+    try:
+        _save_manifest()
+    except Exception:
+        manifest["packages"] = previous
+        raise
 
 
 def remove_requirements(plugin_id: str) -> None:
@@ -524,12 +536,7 @@ def remove_requirements(plugin_id: str) -> None:
             return
 
         # Commit ownership first. A failed write must leave live files intact.
-        manifest["packages"] = updated
-        try:
-            _save_manifest()
-        except Exception:
-            manifest["packages"] = previous
-            raise
+        _commit_packages(updated)
         retained = {entry.get("path") for entry in updated.values()}
         for path in removed_paths:
             if path in retained:
