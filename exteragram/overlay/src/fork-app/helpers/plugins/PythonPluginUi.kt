@@ -39,7 +39,8 @@ object PythonPluginUi {
     @JvmStatic
     fun openPluginSettingsById(pluginId: String, fragment: BaseFragment) {
         val plugin = PluginsController.getInstance().getPlugin(pluginId) ?: return
-        openPluginSettings(plugin, fragment, null)
+        // entiny: dex plugins hook this engine method to show their own settings screen
+        app.exteraless.plugins.PythonPluginsEngine.getInstance().openPluginSettings(plugin, fragment)
     }
 
     @JvmStatic
