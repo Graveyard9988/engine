@@ -177,3 +177,29 @@ class SharedRequirements(unittest.TestCase):
         self.pip.ensure_requirements("second", ["demo-lib>=1"])
         self.assertEqual(self.entry()["version"], "1.0")
         self.assertTrue(folder.is_dir())
+
+    def test_prefer_stable_wheel_unless_prereleases_requested(self):
+        releases = self.index["releases"]
+        releases["3.0rc1"] = [dict(releases["2.0"][0], filename="demo_lib-3.0rc1-py3-none-any.whl")]
+        for spec, expected in ((">=1", "2.0"), (">=3.0rc1", "3.0rc1")):
+            with self.subTest(spec=spec):
+                version, _ = self.pip._pick_pure_wheel(self.index, self.pip.Requirement("demo-lib" + spec))
+                self.assertEqual(str(version), expected)
+
+    def test_unknown_interpreter_tag_is_not_a_generic_python_wheel(self):
+        self.index["releases"]["2.0"][0]["filename"] = "demo_lib-2.0-cpy3-none-any.whl"
+        self.pip.ensure_requirements("first", ["demo-lib>=1"])
+        self.assertEqual(self.entry()["version"], "1.0")
+
+    def test_python_minor_specific_pure_wheel(self):
+        tag = f"py{sys.version_info.major}{sys.version_info.minor}"
+        self.index["releases"]["2.0"][0]["filename"] = f"demo_lib-2.0-{tag}-none-any.whl"
+        self.pip.ensure_requirements("first", ["demo-lib>=1"])
+        self.assertEqual(self.entry()["version"], "2.0")
+
+    def test_ignore_mismatched_wheel_names_and_versions(self):
+        for name in ("other-2.0", "demo_lib-1.0", "demo_lib-invalid"):
+            with self.subTest(name=name):
+                self.index["releases"]["2.0"][0]["filename"] = name + "-py3-none-any.whl"
+                version, _ = self.pip._pick_pure_wheel(self.index, self.pip.Requirement("demo-lib"))
+                self.assertEqual(str(version), "1.0")
