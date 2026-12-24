@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import tokenize
 import traceback
 from typing import Any, Dict, Optional
@@ -55,15 +56,15 @@ def _file_key(path: str):
         st = os.stat(path)
     except OSError:
         return None
-    return (st.st_size, st.st_mtime_ns)
+    return (st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino, st.st_ctime_ns)
 
 
-_DISK_CACHE_VERSION = 2
+_DISK_CACHE_VERSION = 3
 
 
 def _disk_cache_path(path: str) -> str:
     head, tail = os.path.split(path)
-    return os.path.join(head, "__pycache__", tail.rpartition(".")[0] + ".meta.json")
+    return os.path.join(head, "__pycache__", tail + ".meta.json")
 
 
 def _load_disk_cache(path: str, key):
@@ -75,7 +76,7 @@ def _load_disk_cache(path: str, key):
     except (OSError, ValueError):
         return None
     if not isinstance(data, dict) or data.get("v") != _DISK_CACHE_VERSION \
-            or data.get("size") != key[0] or data.get("mtime_ns") != key[1] \
+            or data.get("key") != list(key) \
             or not isinstance(data.get("meta"), dict) or not isinstance(data.get("roots"), list):
         return None
     return data["meta"], data["roots"]
@@ -85,19 +86,22 @@ def _store_disk_cache(path: str, key, meta, roots) -> None:
     if key is None or sys.dont_write_bytecode:
         return
     target = _disk_cache_path(path)
-    tmp = f"{target}.{os.getpid()}.tmp"
+    tmp = None
     try:
         if json.loads(json.dumps(meta)) != meta:
             return
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(tmp, "w", encoding="utf-8") as handle:
-            json.dump({"v": _DISK_CACHE_VERSION, "size": key[0], "mtime_ns": key[1],
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(target),
+                                         delete=False) as handle:
+            tmp = handle.name
+            json.dump({"v": _DISK_CACHE_VERSION, "key": list(key),
                        "meta": meta, "roots": list(roots)}, handle, ensure_ascii=False)
         os.replace(tmp, target)
     except Exception:
         try:
-            os.remove(tmp)
-        except Exception:
+            if tmp is not None:
+                os.remove(tmp)
+        except OSError:
             pass
 
 

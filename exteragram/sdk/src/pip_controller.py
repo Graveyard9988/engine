@@ -70,7 +70,6 @@ def _invalid_version():
     return _importlib.import_module("packaging.version").InvalidVersion
 
 _PYPI_JSON = "https://pypi.org/pypi/{}/json"
-_PURE_WHEEL_SUFFIXES = ("py3-none-any.whl", "py2.py3-none-any.whl")
 _HTTP_TIMEOUT = 30
 #: Потолок размера колеса, MAX_WHEEL_BYTES = 262144000: без него опечатка в имени зависимости может
 #: утянуть на телефон гигабайты, а места на нём и так немного.
@@ -287,26 +286,36 @@ def _bundled_names() -> str:
 
 def _pick_pure_wheel(pypi_data: dict, requirement: Requirement):
     """-> (Version, file dict) of the newest satisfying pure-Python wheel."""
+    from packaging.tags import compatible_tags
+    from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+
+    supported = set(compatible_tags(platforms=["any"]))
     python_version = platform.python_version()
     exact_pin = any(
         spec.operator in ("==", "===") and not spec.version.endswith(".*")
         for spec in requirement.specifier
     )
     best = None
+    preview = None
     releases = pypi_data.get("releases") or {}
     for version_text, files in releases.items():
         try:
             version = Version(version_text)
         except _invalid_version():
             continue
-        if not requirement.specifier.contains(version, prereleases=None):
+        if not requirement.specifier.contains(version, prereleases=True):
             continue
         for file_info in sorted(files or [], key=lambda item: bool(item.get("yanked"))):
             if file_info.get("yanked") and not exact_pin:
                 continue
             filename = file_info.get("filename") or ""
-            if file_info.get("packagetype") != "bdist_wheel" \
-                    or not filename.endswith(_PURE_WHEEL_SUFFIXES):
+            if file_info.get("packagetype") != "bdist_wheel" or not filename.endswith("-none-any.whl"):
+                continue
+            try:
+                name, wheel_version, _, tags = parse_wheel_filename(filename)
+            except InvalidWheelFilename:
+                continue
+            if name != _normalize(requirement.name) or wheel_version != version or supported.isdisjoint(tags):
                 continue
             requires_python = file_info.get("requires_python")
             if requires_python:
@@ -315,9 +324,14 @@ def _pick_pure_wheel(pypi_data: dict, requirement: Requirement):
                         continue
                 except Exception:
                     continue
-            if best is None or version > best[0]:
+            if version.is_prerelease and not requirement.specifier.prereleases:
+                if preview is None or version > preview[0]:
+                    preview = (version, file_info)
+            elif best is None or version > best[0]:
                 best = (version, file_info)
             break  # one pure wheel per release is enough
+    if best is None and requirement.specifier.prereleases is None:
+        best = preview
     if best is None:
         spec = str(requirement.specifier) or "(any version)"
         bundled = _bundled_names()

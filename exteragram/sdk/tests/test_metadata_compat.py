@@ -1,5 +1,6 @@
 """Use actual SDK parsers without starting the Android host."""
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -16,6 +17,42 @@ class PluginMetadata(unittest.TestCase):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.plugin = self.folder / "example.plugin"
         self.header = '__id__ = "sample_plugin"\n__name__ = "نمونه"\n'
+
+    def test_same_stem_files_have_independent_metadata_and_imports(self):
+        other = self.plugin.with_suffix(".py")
+        self.plugin.write_text(self.header + "import math\n", encoding="utf-8")
+        other.write_text(self.header.replace("sample_plugin", "second_plugin") + "import json\n", encoding="utf-8")
+        stamp = self.plugin.stat().st_mtime_ns
+        os.utime(other, ns=(stamp, stamp))
+        parser.read_metadata(str(self.plugin))
+        self.assertEqual(parser.read_metadata(str(other))["id"], "second_plugin")
+        self.assertEqual(parser.import_roots(str(other)), ["json"])
+
+    def test_replacement_preserving_size_and_timestamp_invalidates_both_caches(self):
+        path = str(self.plugin)
+        self.plugin.write_text(self.header + "import math\n", encoding="utf-8")
+        stamp = self.plugin.stat().st_mtime_ns
+        parser.read_metadata(path)
+        replacement = self.folder / "replacement"
+        replacement.write_text(self.header.replace("sample_plugin", "second_plugin") + "import json\n", encoding="utf-8")
+        os.utime(replacement, ns=(stamp, stamp))
+        replacement.replace(self.plugin)
+        self.assertEqual(parser.import_roots(path), ["json"])
+        self.assertEqual(parser.read_metadata(path)["id"], "second_plugin")
+
+    def test_replaced_source_after_memory_cache_reset(self):
+        path = str(self.plugin)
+        self.plugin.write_text(self.header + "import math\n", encoding="utf-8")
+        parser.read_metadata(path)
+        stamp = self.plugin.stat().st_mtime_ns
+        parser._metadata_cache.pop(path, None)
+        parser._roots_cache.pop(path, None)
+        replacement = self.folder / "replacement"
+        replacement.write_text(self.header.replace("sample_plugin", "second_plugin") + "import json\n", encoding="utf-8")
+        os.utime(replacement, ns=(stamp, stamp))
+        replacement.replace(self.plugin)
+        self.assertEqual(parser.read_metadata(path)["id"], "second_plugin")
+        self.assertEqual(parser.import_roots(path), ["json"])
 
     def test_requirements_match_across_formats(self):
         deps = ['demo[one,two]>=1,<3; python_version not in "2.7, 3.6"', 'cachetools!=5.0']
