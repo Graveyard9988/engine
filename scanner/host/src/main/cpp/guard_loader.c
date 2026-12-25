@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <jni.h>
 #include <linux/memfd.h>
+#include <stdio.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -39,11 +40,20 @@ fail:
 JNIEXPORT jbyteArray JNICALL
 Java_ua_lezneve_pluginguard_NativeAnalyzer_analyze(JNIEnv *env, jclass type, jint fd, jbyteArray input, jint engine) {
     static analyze_fn analyze;
-    if (!analyze) {
+    static struct stat loaded;
+    struct stat st;
+    if (fstat(fd, &st)) return NULL;
+    if (!analyze || st.st_dev != loaded.st_dev || st.st_ino != loaded.st_ino || st.st_size != loaded.st_size ||
+        st.st_mtim.tv_sec != loaded.st_mtim.tv_sec || st.st_mtim.tv_nsec != loaded.st_mtim.tv_nsec) {
+        static unsigned generation;
+        analyze = NULL;
+        // entiny: the linker returns the loaded module when the requested name repeats, so an update needs a new one.
+        char name[48];
+        snprintf(name, sizeof(name), "libplugin_analyzer_%u.so", generation++);
         int module = sealed_module(fd);
         if (module < 0) return NULL;
         android_dlextinfo info = { .flags = ANDROID_DLEXT_USE_LIBRARY_FD, .library_fd = module };
-        void *handle = android_dlopen_ext("libplugin_analyzer_android.so", RTLD_NOW | RTLD_LOCAL, &info);
+        void *handle = android_dlopen_ext(name, RTLD_NOW | RTLD_LOCAL, &info);
         close(module);
         if (!handle) return NULL;
         analyze = (analyze_fn)dlsym(handle, "Java_ua_lezneve_pluginguard_NativeAnalyzer_analyze");
@@ -51,6 +61,7 @@ Java_ua_lezneve_pluginguard_NativeAnalyzer_analyze(JNIEnv *env, jclass type, jin
             dlclose(handle);
             return NULL;
         }
+        loaded = st;
     }
     return analyze(env, type, input, engine);
 }

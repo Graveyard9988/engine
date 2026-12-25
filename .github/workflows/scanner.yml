@@ -93,3 +93,16 @@ jobs:
           mkdir -p "$(dirname "$target")"
           cp "$so" "$target"
           target/debug/engine scanner publish arm64-v8a "$digest"
+      - name: Offer the release to installed apps
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
+          ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
+        run: |
+          target/debug/engine scanner sign "$VERSION" dist
+          gh release view scanner-index --repo entinyGram/engine > /dev/null 2>&1 ||
+            gh release create scanner-index --repo entinyGram/engine --target "$GITHUB_SHA" \
+              --title "plugin scanner index" --notes "signed pointer to the current plugin scanner, read by the app." \
+              --latest=false --prerelease=false
+          gh release upload scanner-index dist/index.txt --repo entinyGram/engine --clobber
+          target/debug/engine scanner announce dist/index.txt

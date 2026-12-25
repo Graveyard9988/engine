@@ -9,6 +9,15 @@ pub enum Action {
         abi: String,
         digest: String,
     },
+    #[command(about = "Sign the index that offers a released scanner to installed apps")]
+    Sign {
+        version: String,
+        dist: PathBuf,
+    },
+    #[command(about = "Post a signed scanner index to Telegram")]
+    Announce {
+        index: PathBuf,
+    },
     Build {
         #[arg(long, default_value_t = 26)]
         api: u32,
@@ -38,6 +47,26 @@ pub fn dispatch(a: Action) -> Result<()> {
             }
             Ok(())
         }
+        Action::Sign { version, dist } => {
+            release::workflow()?;
+            dispatch(Action::CheckVersion {
+                version: version.clone(),
+            })?;
+            let mut modules = BTreeMap::new();
+            for abi in [ARM, V7, "x86_64"] {
+                let module = read(dist.join(format!("scanner-{version}-{abi}.so")), 8 << 20)?;
+                ensure!(!module.is_empty(), "empty scanner {abi}");
+                modules.insert(abi, sha(&module));
+            }
+            let index = json!({"kind":"scanner","hostApi":1,"version":version,"modules":modules});
+            let text = catalog::sign_text(
+                &serde_json::to_vec(&index)?,
+                &catalog::private(&env::var("ENGINE_SIGNING_KEY")?)?,
+                &catalog::pin()?,
+            )?;
+            create(dist.join("index.txt"), text.as_bytes())
+        }
+        Action::Announce { index } => mirror::scanner_index(&index),
         Action::Publish { abi, digest } => mirror::scanner(&abi, &digest),
         Action::Build {
             api,

@@ -22,7 +22,6 @@ public final class PluginGuard {
 
     public enum Decision { NO_FINDINGS, REVIEW, BLOCK, INCOMPLETE }
 
-    public static final String RULESET = BuildConfig.SCANNER_VERSION;
     public static final int MAX_INPUT = 8 * 1024 * 1024;
     private static final int MAX_REPORT = 16 * 1024 * 1024;
     private static final int MAX_CACHE_ENTRIES = 128;
@@ -144,6 +143,18 @@ public final class PluginGuard {
     }
     private PluginGuard() {}
 
+    /** Runs a module change on the scan thread, between scans. */
+    static void exclusive(Callable<Void> change) throws IOException {
+        try {
+            WORK.submit(change).get();
+        } catch (ExecutionException e) {
+            throw new IOException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException();
+        }
+    }
+
     /** Clear all locally cached scan reports inside host-private storage. */
     public static void clearCache(Context context) {
         Objects.requireNonNull(context);
@@ -226,7 +237,8 @@ public final class PluginGuard {
     }
 
     private static File cacheFile(Context app, Candidate candidate) {
-        String keyInput = RULESET + ":" + ScannerModule.digest() + ":" + candidate.engine.wire + ":" + candidate.digest;
+        ScannerModule.Pin pin = ScannerModule.current(app);
+        String keyInput = pin.version + ":" + pin.digest + ":" + candidate.engine.wire + ":" + candidate.digest;
         String keyHex = sha256(keyInput.getBytes(StandardCharsets.UTF_8));
         return new File(cacheDir(app), keyHex + ".json");
     }
@@ -239,7 +251,7 @@ public final class PluginGuard {
             }
             try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
                 byte[] bytes = AnalyzerService.readBounded(in, MAX_REPORT);
-                return validate(candidate, utf8(bytes));
+                return validate(app, candidate, utf8(bytes));
             } catch (Exception e) {
                 // Reject and purge tampered or stale cached reports.
                 //noinspection ResultOfMethodCallIgnored
@@ -338,7 +350,7 @@ public final class PluginGuard {
             report = AnalyzerService.readBounded(in, MAX_REPORT);
         }
         if (cancelled.get()) return failure(candidate, "analyzer_timeout");
-        return validate(candidate, utf8(report));
+        return validate(app, candidate, utf8(report));
     }
 
     private static void closeAll(ParcelFileDescriptor[] fds) {
@@ -395,7 +407,7 @@ public final class PluginGuard {
         return (Integer) v;
     }
 
-    private static Result validate(Candidate candidate, String raw) throws JSONException {
+    private static Result validate(Context app, Candidate candidate, String raw) throws JSONException {
         JSONTokener tokener = new JSONTokener(raw);
         Object value = tokener.nextValue();
         if (!(value instanceof JSONObject) || tokener.nextClean() != 0) {
@@ -403,7 +415,7 @@ public final class PluginGuard {
         }
         JSONObject r = (JSONObject) value;
         if (strictInt(r, "schema") != 1
-                || !RULESET.equals(strictString(r, "ruleset_version"))
+                || !ScannerModule.current(app).version.equals(strictString(r, "ruleset_version"))
                 || !candidate.digest.equals(strictString(r, "sha256"))
                 || !candidate.engine.wire.equals(strictString(r, "engine"))) {
             throw new JSONException("report identity mismatch");

@@ -8,7 +8,7 @@ run `cargo test --locked` from this directory. to include the three large real-w
 
 ## build and publish
 
-run [build plugin scanner](../.github/workflows/scanner.yml) from main with the version in both Cargo manifests. select publish for a stable release. verify the assets against SHA256SUMS before updating the host pins and the matching modules below.
+run [build plugin scanner](../.github/workflows/scanner.yml) from main with the version in both Cargo manifests. select publish for a stable release. it also signs `index.txt` with the engine key and offers the version to installed apps through the `scanner-index` release and Telegram. raise `HOST_API` in `ScannerModule.java` and `hostApi` in the sign command together when a report stops being readable by released apps. to change the version built into new apps, verify the assets against SHA256SUMS before updating the host pins and the matching modules below.
 
 run `cargo run --locked --manifest-path ../Cargo.toml -- scanner build` from this directory with NDK r29 and cargo-ndk. it emits Android API 26 libraries under `modules/<abi>/<sha256>.so`. keep previous digests available for older clients. verify ELF alignment, the JNI export and scan results before updating the Android pins.
 

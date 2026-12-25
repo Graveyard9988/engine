@@ -125,6 +125,16 @@ pub fn sign(c: &Catalog, key: &SigningKey) -> Result<[Vec<u8>; 2]> {
         format!("{}\n", B64.encode(sig.to_der().as_bytes())).into_bytes(),
     ])
 }
+/// Base64 payload and signature on separate lines, so one file carries both.
+pub fn sign_text(data: &[u8], key: &SigningKey, pin: &VerifyingKey) -> Result<String> {
+    let signature: Signature = key.sign(data);
+    pin.verify(data, &signature)?;
+    Ok(format!(
+        "{}\n{}\n",
+        B64.encode(data),
+        B64.encode(signature.to_der().as_bytes())
+    ))
+}
 pub fn verify(
     files: &[Vec<u8>; 2],
     key: &VerifyingKey,

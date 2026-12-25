@@ -75,6 +75,18 @@ pub fn scanner(abi: &str, digest: &str) -> Result<()> {
     println!("https://t.me/entinyGramStorage/{}", post_id(&post)?);
     Ok(())
 }
+pub fn scanner_index(path: &Path) -> Result<()> {
+    let token = env::var("ENGINE_MIRROR_BOT_TOKEN")?;
+    let index = String::from_utf8(read(path, 4000)?)?;
+    ensure!(
+        !token.is_empty() && index.lines().count() == 2,
+        "invalid scanner index"
+    );
+    let text = format!("#scannerindex\n{}", index.trim());
+    let post = send(&token, "sendMessage", form().text("text", text), 90)?;
+    println!("https://t.me/entinyGramStorage/{}", post_id(&post)?);
+    Ok(())
+}
 pub fn indexes(
     c: &catalog::Catalog,
     files: &[Vec<u8>; 2],
