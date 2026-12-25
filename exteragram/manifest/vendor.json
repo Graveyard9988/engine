@@ -584,6 +584,31 @@
       "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
       "before": "                FileLog.e(\"PluginsController: install failed\", e);\n                deliver(callback, false, e.getMessage(), null);\n            }",
       "after": "                FileLog.e(\"PluginsController: install failed\", e);\n                deliver(callback, false, e.getMessage(), null);\n            } finally {\n                if (snapshot != null) snapshot.delete();\n            }"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                existing.requirements = fresh.requirements;",
+      "after": "                existing.requirements = fresh.requirements;\n                existing.requires = fresh.requires;"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "        try {\n            JSONObject root = new JSONObject(json);\n            Plugin p = new Plugin();",
+      "after": "        return parsePluginMetadata(f, json);\n    }\n\n    private Plugin parsePluginMetadata(File f, String json) {\n        try {\n            JSONObject root = new JSONObject(json);\n            Plugin p = new Plugin();"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                File dest = new File(getPluginsDir(), id + ext);",
+      "after": "                File dest = new File(getPluginsDir(), id + ext);\n                // Validate the approved snapshot before touching a working installation.\n                Plugin p = parsePluginMetadata(dest, json);\n                Plugin previous = getPlugin(id);\n                boolean willEnable = keepEnabledState && previous != null ? previous.enabled : enable;\n                String issue = p.loadError;\n                if (issue == null && willEnable && !isSafeMode()) {\n                    issue = checkRequiredPlugins(p);\n                }\n                if (issue != null) {\n                    deliver(callback, false, issue, null);\n                    return;\n                }"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                Plugin p = readPluginMetadata(dest);\n                if (p == null) {\n                    deliver(callback, false, \"metadata parse error\", null);\n                    return;\n                }\n",
+      "after": "                // Same-size replacements can retain the old timestamp.\n                String installedPath = dest.getAbsolutePath();\n                metadataJsonCache.keySet().removeIf(key -> key.startsWith(installedPath + \"|\"));\n                SharedPreferences cache = metadataPrefs();\n                if (cache != null) cache.edit().remove(installedPath).apply();\n"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "            Plugin dep = getPlugin(depId);\n            if (dep == null) {\n                return \"requires plugin \" + depId + \" (not installed)\";\n            }\n            if (!dep.enabled) {\n                return \"requires plugin \" + depId + \" (disabled)\";\n            }\n            if (minVersion != null && !checkVersionConstraint(\">=\" + minVersion, dep.version)) {\n                return \"requires plugin \" + depId + \" >= \" + minVersion\n                        + \" (installed \" + dep.version + \")\";\n            }\n",
+      "after": "            Plugin dep = getPlugin(depId);\n            String requirement = \"requires plugin \" + depId\n                    + (minVersion == null ? \"\" : \" >= \" + minVersion);\n            String[] fields = entry.getValue();\n            String url = fields != null && fields.length > 1 ? fields[1] : null;\n            String hint = url != null && url.matches(\"https://t[.]me/[A-Za-z0-9_]{1,32}/[1-9][0-9]{0,9}\")\n                    ? \"\\nPlugin-provided link: \" + url : \"\";\n            if (depId.equals(p.id)) return requirement + \" (self dependency)\";\n            if (dep == null) return requirement + \" (not installed)\" + hint;\n            if (minVersion != null && !checkVersionConstraint(\">=\" + minVersion, dep.version)) {\n                return requirement + \" (installed \" + dep.version + \")\" + hint;\n            }\n            if (!dep.enabled) return requirement + \" (disabled)\";\n"
     }
   ],
   "known_drafts": {
