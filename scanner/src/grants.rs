@@ -1,9 +1,52 @@
 //! Partial SDK manifest audit. The host remains authoritative about grants.
 use crate::*;
+
+/// Grants that let nothing leave the plugin on its own: no network, no account actions, no sandbox bypass.
+/// A name missing here, unknown ones included, keeps the report conservative.
+const CONTAINED: [&str; 9] = [
+    "account.read",
+    "clipboard.read",
+    "filterMessages",
+    "fs",
+    "notifications.post",
+    "notifications.suppress",
+    "onAppVisibilityChange",
+    "onUpdate",
+    "sqlite",
+];
+const DATA: [&str; 8] = [
+    "account.read",
+    "clipboard.read",
+    "filterMessages",
+    "interceptRpc",
+    "interceptSendMessage",
+    "interceptUpdate",
+    "onUpdate",
+    "takeout",
+];
+
+// entiny: the host cuts the value at top-level commas, so one line may carry several grants.
+fn split_tokens(value: &str) -> Vec<&str> {
+    let mut depth = 0usize;
+    value
+        .split(|c: char| {
+            match c {
+                '(' => depth += 1,
+                ')' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            c == ',' && depth == 0
+        })
+        .map(str::trim)
+        .filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case("none"))
+        .collect()
+}
+
 #[derive(Default)]
 pub(crate) struct Grants {
     tokens: Vec<(String, Location)>,
     pub present: bool,
+    pub contained: bool,
 }
 
 fn location(start: usize, end: usize, line: usize) -> Location {
@@ -21,6 +64,7 @@ impl Grants {
         let mut active = false;
         let mut ended = false;
         let mut offset = 0;
+        let mut directives = 0;
         for (i, line) in s.split_inclusive('\n').enumerate() {
             let start = offset;
             offset += line.len();
@@ -51,46 +95,100 @@ impl Grants {
                 continue;
             }
             let Some(rest) = t
-                .strip_prefix("@grant")
+                .get(..6)
+                .filter(|x| x.eq_ignore_ascii_case("@grant"))
+                .map(|_| &t[6..])
                 .filter(|x| x.starts_with(char::is_whitespace))
             else {
                 continue;
             };
-            let token = rest.trim();
-            if token.is_empty() || token.len() > 512 || g.tokens.len() >= 256 {
+            directives += 1;
+            if rest.trim().is_empty() {
                 r.limit("invalid_or_excessive_grants");
-                continue;
             }
-            let loc = location(start, offset, i + 1);
-            let name = token.split('(').next().unwrap_or(token).trim();
-            if name.starts_with("unsafe.") {
-                r.add(Finding {
-                    rule: "unsafe-grant".into(),
-                    severity: Severity::Danger,
-                    confidence: Confidence::Direct,
-                    category: "permissions".into(),
-                    symbol: name.into(),
-                    message: "Manifest requests a sandbox-bypassing capability; not proof of use"
-                        .into(),
-                    location: loc.clone(),
-                    origins: vec![],
-                    artifact: path.into(),
-                });
+            for token in split_tokens(rest) {
+                if token.len() > 512 || g.tokens.len() >= 256 {
+                    r.limit("invalid_or_excessive_grants");
+                    continue;
+                }
+                let loc = location(start, offset, i + 1);
+                let name = token.split('(').next().unwrap_or(token).trim();
+                if name.starts_with("unsafe.") {
+                    r.add(Finding {
+                        rule: "unsafe-grant".into(),
+                        severity: Severity::Danger,
+                        confidence: Confidence::Direct,
+                        category: "permissions".into(),
+                        symbol: name.into(),
+                        message:
+                            "Manifest requests a sandbox-bypassing capability; not proof of use"
+                                .into(),
+                        location: loc.clone(),
+                        origins: vec![],
+                        artifact: path.into(),
+                    });
+                }
+                if token.contains('(')
+                    && (!token.ends_with(')')
+                        || token.matches('(').count() != 1
+                        || token.matches(')').count() != 1)
+                {
+                    r.limit("invalid_grant_scope");
+                    continue;
+                }
+                g.tokens.push((token.into(), loc));
             }
-            if token.contains('(')
-                && (!token.ends_with(')')
-                    || token.matches('(').count() != 1
-                    || token.matches(')').count() != 1)
-            {
-                r.limit("invalid_grant_scope");
-                continue;
-            }
-            g.tokens.push((token.into(), loc));
         }
         if g.present && !ended {
             r.limit("unterminated_inu_manifest");
         }
+        // entiny: a grant only the host parser would see must not relax the report, so any other mention disqualifies.
+        let mentions = s.to_ascii_lowercase().matches("@grant").count();
+        g.contained = g.present
+            && ended
+            && mentions == directives
+            && !r
+                .limits
+                .iter()
+                .any(|x| x.contains("manifest") || x.contains("grant"))
+            && g.names().all(|n| CONTAINED.contains(&n));
+        g.report_data(path, r);
         g
+    }
+
+    fn names(&self) -> impl Iterator<Item = &str> {
+        self.tokens
+            .iter()
+            .map(|(t, _)| t.split('(').next().unwrap_or(t).trim())
+    }
+
+    fn report_data(&self, path: &str, r: &mut Report) {
+        let severity = if self.contained {
+            Severity::Info
+        } else {
+            Severity::Caution
+        };
+        for ((token, loc), name) in self.tokens.iter().zip(self.names()) {
+            if !DATA.contains(&name) {
+                continue;
+            }
+            r.add(Finding {
+                rule: "data-grant".into(),
+                severity,
+                confidence: Confidence::Direct,
+                category: "privacy".into(),
+                symbol: token.chars().take(256).collect(),
+                message: if self.contained {
+                    "Manifest lets the plugin read private data; no declared grant sends it anywhere"
+                } else {
+                    "Manifest lets the plugin read private data"
+                }
+                .into(),
+                location: loc.clone(),
+                origins: vec![],
+                artifact: path.into(),
+            });
+        }
     }
 
     fn has(&self, name: &str) -> bool {
@@ -166,7 +264,9 @@ impl Grants {
         if !self.present {
             return;
         }
+        let account = crate::rules::account_grant(symbol);
         let expected = match symbol {
+            _ if account.is_some() => account.map_or("", |(grant, _)| grant),
             "fetch" | "globalThis.fetch" | "inu.fetch" => "fetch",
             "inu.clipboard.read" | "inu.clipboard.getText" => "clipboard.read",
             "inu.clipboard.write" => "clipboard.write",
@@ -180,15 +280,7 @@ impl Grants {
             "inu.interceptRpc" => "interceptRpc",
             "inu.interceptSendMessage" => "interceptSendMessage",
             "inu.filterMessages" => "filterMessages",
-            "inu.account.getMessages"
-            | "inu.account.getMessagesCached"
-            | "inu.account.getDialogs"
-            | "inu.account.getDialogsCached"
-            | "inu.account.getHistory"
-            | "inu.account.getDraft"
-            | "inu.account.getPeer" => "account.read",
-            "inu.account.sendMessage" | "inu.account.forwardMessages" => "account.write",
-            _ if crate::rules::prefix(symbol, "inu.takeout") => "takeout",
+            "inu.onAppVisibilityChange" => "onAppVisibilityChange",
             _ if crate::rules::prefix(symbol, "inu.sqlite") => "sqlite",
             _ if crate::rules::prefix(symbol, "inu.jvm") => "unsafe.jvm",
             _ if crate::rules::prefix(symbol, "inu.xposed") => "unsafe.xposed",
@@ -213,13 +305,7 @@ impl Grants {
         // remain the host's responsibility; a bare grant covers all its scopes.
         let dynamic_scope;
         let required_scope = match symbol {
-            "inu.account.getMessages" | "inu.account.getMessagesCached" => Some("messages"),
-            "inu.account.getDialogs" | "inu.account.getDialogsCached" => Some("dialogs"),
-            "inu.account.getHistory" => Some("history"),
-            "inu.account.getDraft" => Some("draft"),
-            "inu.account.getPeer" => Some("peers"),
-            "inu.account.sendMessage" => Some("send"),
-            "inu.account.forwardMessages" => Some("forward"),
+            _ if account.is_some() => account.and_then(|(_, scope)| scope),
             "inu.onNewMessage" => Some("new_message"),
             "inu.onMessageEdited" => Some("edit_message"),
             "inu.onMessageDeleted" => Some("delete_message"),
@@ -357,19 +443,17 @@ pub(crate) fn extract_embedded_hosts(s: &str) -> Vec<String> {
     let mut pos = 0usize;
     while let Some(rel) = lower[pos..].find("://") {
         let sep = pos + rel;
-        let scheme_start = [5usize, 4, 3, 2]
-            .into_iter()
-            .find_map(|len| {
-                let start = sep.checked_sub(len)?;
-                let cand = lower.get(start..sep)?;
-                if matches!(cand, "https" | "http" | "wss" | "ws")
-                    && (start == 0 || !lower.as_bytes()[start - 1].is_ascii_alphanumeric())
-                {
-                    Some(start)
-                } else {
-                    None
-                }
-            });
+        let scheme_start = [5usize, 4, 3, 2].into_iter().find_map(|len| {
+            let start = sep.checked_sub(len)?;
+            let cand = lower.get(start..sep)?;
+            if matches!(cand, "https" | "http" | "wss" | "ws")
+                && (start == 0 || !lower.as_bytes()[start - 1].is_ascii_alphanumeric())
+            {
+                Some(start)
+            } else {
+                None
+            }
+        });
         if let Some(start) = scheme_start {
             let tail = &s[start..];
             let end = tail

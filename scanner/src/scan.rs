@@ -648,7 +648,7 @@ fn value(n: Node<'_>, s: &str, e: &Env, d: usize, fuel: &Cell<usize>) -> Value {
             ) {
                 v.path = Some(last(p).to_owned());
             }
-            if p == "inu.account" {
+            if p == "inu.account" || p == "inu.accounts" {
                 v.path = Some("inu.account".into());
             }
             if matches!(
@@ -1194,6 +1194,22 @@ struct Walker<'a, 'b> {
 }
 impl Walker<'_, '_> {
     fn walk(&mut self, n: Node<'_>, e: &mut Env, d: usize) {
+        let outer = self.r.line;
+        if self.path == "root" {
+            self.r.line = n.start_position().row + 1;
+        }
+        self.visit(n, e, d);
+        self.r.line = outer;
+    }
+    // entiny: reads the sandbox keeps on the device are worth naming, not warning about.
+    fn read_severity(&self) -> Severity {
+        if self.grants.contained {
+            Severity::Info
+        } else {
+            Severity::Caution
+        }
+    }
+    fn visit(&mut self, n: Node<'_>, e: &mut Env, d: usize) {
         self.r.nodes_visited += 1;
         if self.fuel.get() == 0 {
             self.r.limit("expression_budget");
@@ -2213,7 +2229,11 @@ impl Walker<'_, '_> {
                 n,
                 FindingSpec {
                     rule: "telegram-interception",
-                    severity: Caution,
+                    severity: if p == "inu.filterMessages" {
+                        Caution
+                    } else {
+                        self.read_severity()
+                    },
                     confidence: Direct,
                     category: "messages",
                     symbol: &p,
@@ -2603,12 +2623,16 @@ impl Walker<'_, '_> {
                 },
             );
         }
-        if sensitive_source(&p) {
+        if sensitive_source(&p) || account_grant(&p).is_some_and(|(g, _)| g == "account.read") {
             self.emit(
                 n,
                 FindingSpec {
                     rule: "sensitive-source",
-                    severity: Caution,
+                    severity: if p.contains("clipboard") {
+                        Caution
+                    } else {
+                        self.read_severity()
+                    },
                     confidence: Direct,
                     category: "privacy",
                     symbol: &p,
@@ -2622,7 +2646,7 @@ impl Walker<'_, '_> {
                 n,
                 FindingSpec {
                     rule: "file-access",
-                    severity: Caution,
+                    severity: self.read_severity(),
                     confidence: Direct,
                     category: "files",
                     symbol: &p,
@@ -2854,7 +2878,9 @@ pub(crate) fn run(engine: Engine, s: &str, path: &str, r: &mut Report) -> Vec<(S
     }
     let mut payloads = vec![];
     let grants = if engine == Engine::Inu {
-        crate::grants::Grants::parse(s, path, r)
+        let grants = crate::grants::Grants::parse(s, path, r);
+        r.contained |= grants.contained && path == "root";
+        grants
     } else {
         crate::grants::Grants::default()
     };

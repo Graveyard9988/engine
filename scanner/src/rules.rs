@@ -213,7 +213,11 @@ pub(crate) fn sensitive_source(p: &str) -> bool {
         "inu.account.getDraft",
         "inu.account.getPeer",
         "inu.account.getHistory",
+        "inu.account.iterHistory",
         "inu.account.getDialogs",
+        "inu.account.iterDialogs",
+        "inu.account.previewMessage",
+        "inu.account.downloadMediaToFile",
         "inu.account.downloadMedia",
         "ClipboardManager.getPrimaryClip",
         "ClipboardManager.getText",
@@ -312,10 +316,52 @@ pub(crate) fn account_action(p: &str) -> bool {
         p,
         "inu.account.sendMessage"
             | "inu.account.forwardMessages"
+            | "inu.account.sendMedia"
+            | "inu.account.sendMultiMedia"
+            | "inu.account.editMessage"
+            | "inu.account.deleteMessages"
+            | "inu.account.setReaction"
+            | "inu.account.readHistory"
+            | "inu.account.sendTyping"
+            | "inu.account.setDraft"
             | "client_utils.send_message"
             | "client_utils.edit_message"
             | "SendMessagesHelper.sendMessage"
     ) || p.ends_with(".SendMessagesHelper.sendMessage")
+}
+
+/// Account API method to the grant and scope its typings name in `@needs-grant`.
+pub(crate) fn account_grant(p: &str) -> Option<(&'static str, Option<&'static str>)> {
+    let (grant, scope) = match p.strip_prefix("inu.account.")? {
+        "isPremium" | "getMe" => ("account.read", "self"),
+        "getUser" | "getChat" | "getPeer" | "getUsers" | "getChats" | "getUserFull"
+        | "getChatFull" | "getUserFullCached" | "getChatFullCached" | "resolvePeer"
+        | "resolvePeerCached" | "resolveUser" | "resolveChannel" | "resolvePeerMany" => {
+            ("account.read", "peers")
+        }
+        "getDialog" | "isDialogMuted" | "getTopicCached" | "getDialogs" | "iterDialogs"
+        | "getDialogsCached" | "getChatFoldersCached" | "getTopics" | "iterTopics" => {
+            ("account.read", "dialogs")
+        }
+        "previewMessage" | "getMessagesCached" | "getMessages" | "getMessageFile"
+        | "downloadMedia" | "downloadMediaToFile" => ("account.read", "messages"),
+        "getHistory" | "iterHistory" => ("account.read", "history"),
+        "getDraft" => ("account.read", "draft"),
+        "uploadFile" | "createLocalMedia" | "sendMessage" | "sendMedia" | "sendMultiMedia" => {
+            ("account.write", "send")
+        }
+        "editMessage" => ("account.write", "edit"),
+        "deleteMessages" => ("account.write", "delete"),
+        "forwardMessages" => ("account.write", "forward"),
+        "setReaction" => ("account.write", "react"),
+        "readHistory" => ("account.write", "read"),
+        "sendTyping" => ("account.write", "typing"),
+        "setDraft" => ("account.write", "draft"),
+        "suppressNotifications" => return Some(("notifications.suppress", None)),
+        "initTakeoutSession" => return Some(("takeout", None)),
+        _ => return None,
+    };
+    Some((grant, Some(scope)))
 }
 
 pub(crate) fn security_tamper_target(s: &str) -> bool {
@@ -356,6 +402,7 @@ pub(crate) fn encrypted_cipher_api(p: &str) -> bool {
 pub(crate) fn callback_shape(p: &str, argc: usize) -> Option<(usize, Option<usize>)> {
     match (p, argc) {
         ("inu.onNewMessage" | "inu.onMessageEdited", 1) => Some((0, Some(1))),
+        ("inu.withCurrentAccount", 1) => Some((0, Some(0))),
         ("inu.onMessageDeleted", 1) => Some((0, Some(2))),
         ("inu.onUpdate" | "inu.filterMessages", 2) => Some((1, Some(1))),
         ("inu.interceptUpdate" | "inu.interceptRpc", 2..=3) => Some((1, None)),

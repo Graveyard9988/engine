@@ -1,6 +1,6 @@
 # entinyGram plugin scanner
 
-version 1.1 scans Python and JavaScript offline. the [android host](host/) runs the scanner in an isolated process. each build pins the ruleset version and the SHA-256 of each ABI in [scanner.properties](host/scanner.properties).
+version 1.2 scans Python and JavaScript offline. the [android host](host/) runs the scanner in an isolated process. each build pins the ruleset version and the SHA-256 of each ABI in [scanner.properties](host/scanner.properties).
 
 ## verify
 

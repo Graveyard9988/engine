@@ -12,8 +12,27 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const RULESET_VERSION: &str = "1.1.0";
+pub const RULESET_VERSION: &str = "1.2.0";
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
+
+/// Flow the model cannot follow. A plugin whose grants keep it inside the sandbox cannot act through it.
+const FLOW_LIMITS: [&str; 15] = [
+    "branch_body_not_resolved",
+    "callback_budget_or_recursion",
+    "callback_flow_approximate",
+    "callback_flow_not_resolved",
+    "callback_parameters_not_resolved",
+    "control_flow_join_approximate",
+    "control_flow_join_not_resolved",
+    "destructuring_not_resolved",
+    "expression_or_scope_not_modeled",
+    "interprocedural_flow_not_resolved",
+    "local_call_arguments_not_resolved",
+    "local_call_budget_or_recursion",
+    "nonlocal_assignment_not_resolved",
+    "unmodeled_argument_data_flow",
+    "unresolved_call_target",
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -104,6 +123,14 @@ pub struct Coverage {
     pub pyc_codes_decoded: usize,
     pub deobfuscated_layers: usize,
     pub unsupported_constructs: Vec<String>,
+    pub unresolved: Vec<Unresolved>,
+}
+
+/// First root source line that raised a limit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Unresolved {
+    pub reason: String,
+    pub line: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -123,6 +150,10 @@ pub struct Report {
     pub coverage: Coverage,
     pub findings: Vec<Finding>,
     pub artifacts: Vec<Artifact>,
+    #[serde(skip)]
+    pub(crate) contained: bool,
+    #[serde(skip)]
+    pub(crate) line: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -159,6 +190,12 @@ impl Report {
             .any(|x| x == why)
         {
             self.coverage.unsupported_constructs.push(why.into());
+            if self.line > 0 {
+                self.coverage.unresolved.push(Unresolved {
+                    reason: why.into(),
+                    line: self.line,
+                });
+            }
         }
     }
 
@@ -220,6 +257,10 @@ impl Report {
     }
 
     fn finish(&mut self) {
+        if self.contained {
+            self.limits.retain(|x| !FLOW_LIMITS.contains(&x.as_str()));
+            self.traversal_complete = self.limits.is_empty();
+        }
         self.findings.sort_by(|a, b| {
             (a.location.byte_start, &a.rule).cmp(&(b.location.byte_start, &b.rule))
         });
@@ -302,6 +343,8 @@ fn analyze_inner(engine: Option<Engine>, bytes: &[u8], filename: &str) -> Report
         coverage: Coverage::default(),
         findings: vec![],
         artifacts: vec![],
+        contained: false,
+        line: 0,
     };
     if bytes.len() > MAX_BYTES {
         r.limit("source_size_limit");
