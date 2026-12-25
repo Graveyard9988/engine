@@ -527,11 +527,18 @@ class _PluginDexLoader:
         return isinstance(instance, self.loader)
 
 
+PLUGIN_DEX_LOADERS = (
+    "dalvik.system.InMemoryDexClassLoader",
+    "dalvik.system.PathClassLoader",
+    "dalvik.system.DexClassLoader",
+)
+
+
 def adapt(name, obj):
     """Обёртка над классом, форма которого у нас разошлась с эталоном."""
     if obj is None or isinstance(obj, _FieldShapedClass):
         return obj
-    if name == "dalvik.system.InMemoryDexClassLoader":
+    if name in PLUGIN_DEX_LOADERS:
         return obj if isinstance(obj, _PluginDexLoader) else _PluginDexLoader(obj)
     replacement = substitute(name)
     if replacement is not None:

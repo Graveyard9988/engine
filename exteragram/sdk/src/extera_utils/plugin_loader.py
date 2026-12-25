@@ -1342,15 +1342,16 @@ _sandboxed_import._exteraless_sandbox = True
 
 def _fill_aliased_java_names(module, name, fromlist):
     missing = [n for n in fromlist if type(n) is str and n != "*" and not hasattr(module, n)]
-    dex = name == "dalvik.system" and "InMemoryDexClassLoader" in fromlist
+    dex = [n for n in fromlist if name == "dalvik.system" and str(n).endswith("ClassLoader")]
     if not missing and not dex:
         return module
-    from .class_aliases import resolve
+    from .class_aliases import PLUGIN_DEX_LOADERS, resolve
     import java
     import types
     found = {}
-    if dex:
-        found["InMemoryDexClassLoader"] = java.jclass("dalvik.system.InMemoryDexClassLoader")
+    for n in dex:
+        if f"{name}.{n}" in PLUGIN_DEX_LOADERS:
+            found[n] = java.jclass(f"{name}.{n}")
     for n in missing:
         full = f"{name}.{n}"
         if resolve(full) != full:

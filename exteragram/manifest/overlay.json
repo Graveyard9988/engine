@@ -105,6 +105,18 @@
       "target": "engine/exteragram/engine/java/com/exteragram/messenger/utils/chats/ChatUtils.java"
     },
     {
+      "source": "overlay/engine/java/com/exteragram/messenger/DividerStyle.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/DividerStyle.java"
+    },
+    {
+      "source": "overlay/engine/java/com/exteragram/messenger/IconPackType.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/IconPackType.java"
+    },
+    {
+      "source": "overlay/engine/java/com/exteragram/messenger/config/BottomNavigationBar.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/config/BottomNavigationBar.java"
+    },
+    {
       "source": "overlay/engine/java/com/exteragram/messenger/ExteraConfig.java",
       "target": "engine/exteragram/engine/java/com/exteragram/messenger/ExteraConfig.java"
     },
