@@ -59,7 +59,7 @@ def _file_key(path: str):
     return (st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino, st.st_ctime_ns)
 
 
-_DISK_CACHE_VERSION = 3
+_DISK_CACHE_VERSION = 4
 
 
 def _disk_cache_path(path: str) -> str:
@@ -313,6 +313,9 @@ def _read_metadata_uncached(path: str) -> Dict[str, Any]:
         app_version = f">={min_version}"
 
     category = constants.get("__category__")
+    # Some plugins wrap a single category in a list. Keep the scalar API.
+    if isinstance(category, list) and len(category) == 1:
+        category = category[0]
     if not isinstance(category, (str, int)):
         category = None
 
