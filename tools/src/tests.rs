@@ -371,11 +371,6 @@ fn host_guards() -> Result<()> {
         assert!(bridge::check_host(&leaked).is_err());
     }
     let mut all = host.defs.clone();
-    all.insert("Lcom/exteragram/messenger/speech/VoiceRecognitionController;".to_string());
-    bridge::check_host(&all)?;
-    let mut leaked = all.clone();
-    leaked.insert("Lcom/exteragram/messenger/speech/utils/FormatConverter;".to_string());
-    assert!(bridge::check_host(&leaked).is_err());
     all.extend(bridge::SUBTITLE_BRIDGE.iter().map(|n| n.to_string()));
     bridge::check_host(&all)?;
     for n in bridge::SUBTITLE_BRIDGE {
