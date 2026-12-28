@@ -1,0 +1,50 @@
+name: Ayu plugins Android probe
+on:
+  push:
+    branches: ['lab/ayu-compat-*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: |
+          mkdir -p lab/src/main/assets
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/BooperFlow/ayugram-nano-premium/7b3d8537c643b448e2e0a70dc0d1c4210727c417/plugins/classic_navigation.plugin -o lab/src/main/assets/classic_navigation.plugin
+          echo "e7d5af2bc982dab7863ae01e2dd6d06d19c98c6dcaf0699e4914b8c7a9089452  lab/src/main/assets/classic_navigation.plugin" | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/BooperFlow/ayugram-nano-premium/7b3d8537c643b448e2e0a70dc0d1c4210727c417/plugins/nano_premium.plugin -o lab/src/main/assets/nano_premium.plugin
+          echo "2dcf034d1eaf56ee6cdc76090c3b26cdde953f4d644041a5b2c77fd60b708789  lab/src/main/assets/nano_premium.plugin" | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/BooperFlow/ayugram-nano-premium/7b3d8537c643b448e2e0a70dc0d1c4210727c417/plugins/unified_theme.plugin -o lab/src/main/assets/unified_theme.plugin
+          echo "d0f1c648c1b50a170bdedb6b7006058d9d9483811aa30d2f07724f35c787715a  lab/src/main/assets/unified_theme.plugin" | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/l9CObZbx/ayugram-plugins/38adc69f1ba6e551b2fd58f753181217e73370d0/plugins/ayu_cache_first_playback.plugin -o lab/src/main/assets/ayu_cache_first_playback.plugin
+          echo "81240ebfab003323a0152d01b1305494c848caa6019daca14e27b75f762e6ebd  lab/src/main/assets/ayu_cache_first_playback.plugin" | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/l9CObZbx/ayugram-plugins/38adc69f1ba6e551b2fd58f753181217e73370d0/plugins/ayu_traffic_monitor.plugin -o lab/src/main/assets/ayu_traffic_monitor.plugin
+          echo "d8d9ba773066031a9bdfe8c327826cc67748a3b02fe42e8047ce51c7acbee1a0  lab/src/main/assets/ayu_traffic_monitor.plugin" | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/l9CObZbx/ayugram-plugins/38adc69f1ba6e551b2fd58f753181217e73370d0/plugins/ayu_video_cover_info.plugin -o lab/src/main/assets/ayu_video_cover_info.plugin
+          echo "4be9ad1360351cd907c5d3fae66d0e31979731ab5d938e2d83eae56d621a6a05  lab/src/main/assets/ayu_video_cover_info.plugin" | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/l9CObZbx/ayugram-plugins/38adc69f1ba6e551b2fd58f753181217e73370d0/plugins/batch_download.plugin -o lab/src/main/assets/batch_download.plugin
+          echo "9e6faa17859433bb6b974961b948905d46138c5a9094cb13f599b586abf26de9  lab/src/main/assets/batch_download.plugin" | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/l9CObZbx/ayugram-plugins/38adc69f1ba6e551b2fd58f753181217e73370d0/plugins/media_organizer.plugin -o lab/src/main/assets/media_organizer.plugin
+          echo "57f704429605bafba1e0c0dfcb0bd85d2a73aec7da5f2d7c248efd1925673cc3  lab/src/main/assets/media_organizer.plugin" | sha256sum -c -
+          cp -r exteragram/sdk/src/. lab/src/main/python/
+          gradle -p lab assembleDebug
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: bash lab/run.sh

@@ -1,0 +1,35 @@
+import json,os
+from org.telegram.messenger import ApplicationLoader
+from android.util import Log
+from extera_utils import plugin_loader as L
+from java.io import FileOutputStream
+
+def run(root,update):
+    assets=ApplicationLoader.applicationContext.getAssets()
+    names=[str(n) for n in assets.list("") if str(n).endswith(".plugin")]
+    assert len(names)==8,names
+    passed=0
+    for name in names:
+        try:
+            path=os.path.join(root,name)
+            src=assets.open(name)
+            dst=FileOutputStream(path)
+            dst.write(src.readAllBytes())
+            dst.close()
+            src.close()
+            pid=L.read_metadata(path)['id']
+            result=json.loads(L.load_plugin(path,pid))
+            if not result['ok']:
+                Log.e('ActivityProbe',name+' '+str(result.get('error'))[-600:])
+                continue
+            try:
+                items=json.loads(L.get_settings_json(pid))
+                assert isinstance(items,list) and items and 'create_settings() failed' not in str(items),str(items)[:120]
+                Log.i('ActivityProbe',name+' settings='+str(len(items)))
+            finally:
+                L.unload_plugin(pid)
+            assert pid not in L.plugins
+            passed+=1
+        except Exception as exc:
+            Log.e('ActivityProbe',name+' '+str(exc)[:300])
+    assert passed==8,passed
