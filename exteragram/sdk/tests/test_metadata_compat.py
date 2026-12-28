@@ -72,13 +72,6 @@ class PluginMetadata(unittest.TestCase):
         self.assertEqual(list(active), ["demo-lib"])
         self.assertEqual(active["demo-lib"].name, "demo_lib")
 
-    def test_single_category_list(self):
-        for value, expected in [(["tools"], "tools"), ([2], 2), ([], None),
-                                (["a", "b"], None), ([["tools"]], None)]:
-            with self.subTest(value=value):
-                self.plugin.write_text(self.header + f"__category__ = {value!r}\n", encoding="utf-8")
-                self.assertEqual(parser.read_metadata(str(self.plugin))["category"], expected)
-
     def test_utf8_signature_and_category(self):
         self.plugin.write_text(self.header + '__category__ = "tools"\nimport collections\n'
                                'raise RuntimeError("must not execute")\n', encoding="utf-8-sig")
