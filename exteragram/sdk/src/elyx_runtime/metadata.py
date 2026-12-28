@@ -50,7 +50,7 @@ def _normalize_keys(raw: Dict[str, Any]) -> Dict[str, Any]:
         plain = key
         if key.startswith("__") and key.endswith("__") and len(key) > 4:
             plain = key[2:-2]
-        if plain not in normalized:
+        if key == plain or plain not in normalized:
             normalized[plain] = value
     return normalized
 
@@ -129,8 +129,14 @@ def _parse_requires(value: Any) -> Dict[str, Dict[str, Optional[str]]]:
         if not match:
             raise MetainfoError(f"invalid required plugin id {raw_key!r}")
         dep_id, dep_version = match.group(1), match.group(2)
+        if dep_id in requires:
+            raise MetainfoError(f"duplicate dependency: {dep_id}")
+        if dep_version is not None:
+            dep_version = dep_version.strip().removeprefix(">=").strip()
+            if not re.fullmatch(r"[0-9][A-Za-z0-9._+-]{0,63}", dep_version):
+                raise MetainfoError(f"invalid minimum version for {dep_id}")
         requires[dep_id] = {
-            "min_version": dep_version.strip() if dep_version else None,
+            "min_version": dep_version,
             "url": str(raw_url) if raw_url else None,
         }
     return requires
