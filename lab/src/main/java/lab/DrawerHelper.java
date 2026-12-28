@@ -1,0 +1,1 @@
+package desu.inugram.helpers.dialogs; public class DrawerHelper {public static final DrawerHelper INSTANCE=new DrawerHelper(); public boolean setEnabled(Object layout,boolean value){desu.inugram.InuConfig.NAVIGATION_DRAWER.setValue(value);return false;}}
