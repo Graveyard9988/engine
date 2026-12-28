@@ -101,6 +101,10 @@
       "target": "engine/exteragram/engine/java/app/exteraless/plugins/ui/PluginsActivity.java"
     },
     {
+      "source": "overlay/engine/java/com/exteragram/messenger/speech/utils/FormatConverter.java",
+      "target": "engine/exteragram/engine/java/com/exteragram/messenger/speech/utils/FormatConverter.java"
+    },
+    {
       "source": "overlay/engine/java/com/exteragram/messenger/utils/chats/ChatUtils.java",
       "target": "engine/exteragram/engine/java/com/exteragram/messenger/utils/chats/ChatUtils.java"
     },

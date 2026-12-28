@@ -1,6 +1,6 @@
 package com.exteragram.messenger.config;
 
-import com.exteragram.messenger.ExteraConfig;
+import desu.inugram.InuConfig;
 
 public final class BottomNavigationBar {
     private static final int SHOW = 0;
@@ -8,11 +8,14 @@ public final class BottomNavigationBar {
     private static final int FLOATING = 2;
 
     public static int getMode() {
-        return Math.max(SHOW, Math.min(FLOATING, ExteraConfig.getPreferences().getInt("bottomNavigationBar", SHOW)));
+        if (InuConfig.BOTTOM_TABS_HIDE.getValue()) return HIDE;
+        return InuConfig.BOTTOM_TABS_V2.getValue() ? FLOATING : SHOW;
     }
 
     public static void setMode(int value) {
-        ExteraConfig.getPreferences().edit().putInt("bottomNavigationBar", value).apply();
+        if (value < SHOW || value > FLOATING) return;
+        if (value != HIDE) InuConfig.BOTTOM_TABS_V2.setValue(value == FLOATING);
+        InuConfig.BOTTOM_TABS_HIDE.setValue(value == HIDE);
     }
 
     public static boolean visible() {

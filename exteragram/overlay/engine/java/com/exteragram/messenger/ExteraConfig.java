@@ -1,6 +1,9 @@
 package com.exteragram.messenger;
 
 import android.content.Context;
+import desu.inugram.InuConfig;
+import desu.inugram.helpers.dialogs.DrawerHelper;
+import org.telegram.ui.LaunchActivity;
 import android.content.SharedPreferences;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -86,19 +89,25 @@ public class ExteraConfig {
     }
 
     public static boolean getHideDialogsSearchBar() {
-        return getPreferences().getBoolean("hideDialogsSearchBar", false);
+        return InuConfig.BOTTOM_TABS_HIDE_TOP_SEARCH.getValue();
     }
 
     public static void setHideDialogsSearchBar(boolean value) {
-        getPreferences().edit().putBoolean("hideDialogsSearchBar", value).apply();
+        InuConfig.BOTTOM_TABS_HIDE_TOP_SEARCH.setValue(value);
     }
 
     public static boolean getNavigationDrawer() {
-        return getPreferences().getBoolean("navigationDrawer", false);
+        return InuConfig.NAVIGATION_DRAWER.getValue();
     }
 
     public static void setNavigationDrawer(boolean value) {
-        getPreferences().edit().putBoolean("navigationDrawer", value).apply();
+        if (getNavigationDrawer() == value) return;
+        LaunchActivity activity = LaunchActivity.instance;
+        if (activity != null && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            DrawerHelper.INSTANCE.setEnabled(activity.getActionBarLayout(), value);
+        } else {
+            InuConfig.NAVIGATION_DRAWER.setValue(value);
+        }
     }
 
     public static boolean getNewFabStyle() {

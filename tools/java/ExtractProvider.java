@@ -48,6 +48,7 @@ public final class ExtractProvider {
                 try (var stream = new BufferedInputStream(apk.getInputStream(entry))) {
                     for (ClassDef cls : DexBackedDexFile.fromInputStream(opcodes, stream).getClasses()) {
                         String name = cls.getType();
+                        if (name.equals("Lcom/exteragram/messenger/speech/VoiceRecognitionController;")) continue;
                         boolean provider = UI.matcher(name).matches() || PROVIDER.stream().anyMatch(name::startsWith);
                         if (!provider && !generated(name)) continue;
                         if ((provider ? selected : helpers).putIfAbsent(name, cls) != null) {
