@@ -1,0 +1,37 @@
+name: Observed Activity Android probe
+on:
+  push:
+    branches: ['lab/observed-activity-*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: |
+          mkdir -p lab/src/main/assets
+          file=lab/src/main/assets/observed_activity.plugin
+          curl -fsSL https://raw.githubusercontent.com/SameQushori/ayugram-activity-plugins/57f15b1553ed3e61aaf2b70763ca175efac7fba9/observed_activity.plugin -o "$file"
+          echo "ce98fe4a34afb4e84b18d475724c407925986e01a58704d09cd6efe44560959e  $file" | sha256sum -c -
+          cp -r exteragram/sdk/src/. lab/src/main/python/
+          gradle -p lab assembleDebug
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: bash lab/run.sh

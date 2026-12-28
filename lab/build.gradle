@@ -1,0 +1,14 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+    id 'com.chaquo.python' version '17.2.0'
+}
+android {
+    namespace 'lab.activityprobe'
+    compileSdk 35
+    defaultConfig {
+        minSdk 26
+        targetSdk 35
+        ndk { abiFilters 'x86_64' }
+    }
+}
+chaquopy { defaultConfig { version '3.11' } }
