@@ -11,6 +11,34 @@ from unittest.mock import Mock, patch
 import zipfile
 
 
+class BundledImports(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location(
+            "pip_controller", Path(__file__).resolve().parents[1] / "src/pip_controller.py")
+        pip = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pip)
+        self.pip = pip
+
+    def test_unrelated_distribution_owns_module(self):
+        for package, alias in (("PyJWT", "jwt"), ("websocket-client", "websocket"),
+                               ("python-telegram-bot", "telegram")):
+            with self.subTest(package=package), patch.object(
+                self.pip, "bundled_version", side_effect=lambda name: "1.0" if name == alias else None
+            ), patch.object(importlib.util, "find_spec", side_effect=lambda name: True if name == alias else None):
+                self.assertFalse(self.pip.is_provided(package))
+
+    def test_distribution_names_without_wheel_metadata(self):
+        pip = self.pip
+        with patch.object(pip, "bundled_version", return_value=None):
+            for name, module in (("PyTelegramBotAPI", "telebot"), ("python-dotenv", "dotenv"),
+                                 ("PySocks", "socks"), ("Demo.Lib", "demo_lib")):
+                with self.subTest(name=name), patch.object(
+                    importlib.util, "find_spec", side_effect=lambda key: True if key == module else None
+                ):
+                    self.assertTrue(pip.is_provided(name))
+                    self.assertFalse(pip.is_provided("missing-lib"))
+
+
 class SharedRequirements(unittest.TestCase):
     def setUp(self):
         spec = importlib.util.spec_from_file_location(
@@ -36,6 +64,14 @@ class SharedRequirements(unittest.TestCase):
         response.iter_content.return_value = [payload]
         self.get = Mock(return_value=response)
         self.enterContext(patch.object(self.pip, "requests", Mock(get=self.get)))
+
+    def test_restored_path_drops_negative_import_cache(self):
+        folder = self.install()
+        sys.path_importer_cache[str(folder)] = None
+        self.pip.restore_sys_path()
+        self.assertIsNotNone(importlib.util.find_spec("demo_lib"))
+        self.assertEqual(sys.path.count(str(folder)), 1)
+        sys.path_importer_cache.pop(str(folder), None)
 
     def entry(self):
         return self.pip.installed_packages()["demo-lib"]

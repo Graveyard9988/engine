@@ -164,6 +164,8 @@ def _normalize(name: str) -> str:
 
 def _ensure_on_sys_path(path: str) -> None:
     with _lock:
+        if sys.path_importer_cache.get(path) is None:
+            sys.path_importer_cache.pop(path, None)
         if path not in sys.path:
             sys.path.insert(0, path)
 
@@ -208,6 +210,13 @@ def _fetch_pypi_json(normalized_name: str) -> dict:
 
 #: Имя пакета не совпадает с именем модуля чаще, чем кажется.
 _IMPORT_ALIASES = {
+    "python-telegram-bot": "telegram",
+    "pytelegrambotapi": "telebot",
+    "python-dotenv": "dotenv",
+    "websocket-client": "websocket",
+    "python-socks": "python_socks",
+    "pysocks": "socks",
+    "pyjwt": "jwt",
     "pillow": "PIL",
     "beautifulsoup4": "bs4",
     "pyyaml": "yaml",
@@ -259,8 +268,11 @@ def is_provided(name: str) -> bool:
         return True
     import importlib.util
     key = _normalize(name)
-    candidates = [_IMPORT_ALIASES.get(key), name.replace("-", "_"),
-                  name.replace("-", "_").lower()]
+    alias = _IMPORT_ALIASES.get(key)
+    if key in {"pyjwt", "websocket-client", "python-telegram-bot", "pytelegrambotapi", "python-dotenv", "pysocks"} and bundled_version(alias) is not None:
+        alias = None
+    candidates = [alias, name.replace("-", "_"),
+                  name.replace("-", "_").lower(), key.replace("-", "_")]
     for candidate in candidates:
         if not candidate:
             continue
