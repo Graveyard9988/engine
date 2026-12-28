@@ -225,7 +225,8 @@ pub fn check_host(defs: &BTreeSet<String>) -> Result<()> {
     );
     for name in defs {
         ensure!(
-            SUBTITLE_BRIDGE.contains(&name.as_str())
+            name == "Lcom/exteragram/messenger/speech/VoiceRecognitionController;"
+                || SUBTITLE_BRIDGE.contains(&name.as_str())
                 || !RUNTIMES.iter().any(|s| name.starts_with(s)),
             "engine class {name}"
         );
