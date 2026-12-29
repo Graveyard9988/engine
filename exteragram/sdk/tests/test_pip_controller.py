@@ -44,6 +44,92 @@ class SharedRequirements(unittest.TestCase):
         self.pip.ensure_requirements("first", ["demo-lib==1.0"])
         return Path(self.entry()["path"])
 
+    def test_removed_requirement_releases_only_this_owner(self):
+        folder = self.install()
+        self.pip.ensure_requirements("second", ["demo-lib"])
+        self.pip.ensure_requirements("first", [])
+        self.assertEqual(self.entry()["plugins"], ["second"])
+        self.assertTrue(folder.is_dir())
+        self.pip.ensure_requirements("second", ["demo-lib; python_version < '3'"])
+        self.assertFalse(folder.exists())
+        self.assertEqual(self.pip.installed_packages(), {})
+        self.pip.ensure_requirements("third", ["demo-lib==2.0"])
+        self.assertEqual(self.entry()["version"], "2.0")
+
+    def test_uninstall_evicts_only_modules_loaded_from_orphan(self):
+        folder = self.install()
+        with patch.dict(sys.modules):
+            sys.modules.pop("demo_lib", None)
+            old = importlib.import_module("demo_lib")
+            self.pip.ensure_requirements("second", ["demo-lib"])
+            self.pip.remove_requirements("first")
+            self.assertIs(sys.modules["demo_lib"], old)
+            self.pip.remove_requirements("second")
+            self.assertNotIn("demo_lib", sys.modules)
+            self.assertIs(sys.modules["zipfile"], zipfile)
+            self.assertFalse(folder.exists())
+            self.pip.ensure_requirements("second", ["demo-lib==2.0"])
+            new = importlib.import_module("demo_lib")
+            self.assertIsNot(old, new)
+            self.assertEqual(Path(new.__file__).parent, Path(self.entry()["path"]))
+
+    def test_sole_owner_can_upgrade_but_shared_pin_is_protected(self):
+        folder = self.install()
+        self.pip.ensure_requirements("first", ["demo-lib==2.0"])
+        self.assertFalse(folder.exists())
+        self.assertNotIn(str(folder), sys.path)
+        self.pip.ensure_requirements("second", ["demo-lib"])
+        with self.assertRaises(RuntimeError):
+            self.pip.ensure_requirements("first", ["demo-lib==1.0"])
+        self.assertEqual(self.entry()["version"], "2.0")
+        self.assertEqual(self.entry()["plugins"], ["first", "second"])
+
+    def test_failed_upgrade_keeps_old_path_and_manifest(self):
+        folder = self.install()
+        with patch.object(self.pip, "_save_manifest", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                self.pip.ensure_requirements("first", ["demo-lib==2.0"])
+        self.assertTrue((folder / "demo_lib.py").exists())
+        self.assertIn(str(folder), sys.path)
+        self.assertFalse((folder.parent / "2.0").exists())
+        self.assertEqual(self.entry()["version"], "1.0")
+
+    def test_repair_missing_or_truncated_module_with_directory_intact(self):
+        folder = self.install()
+        source = folder / "demo_lib.py"
+        source.unlink()
+        self.pip._manifest_cache = None
+        self.pip.ensure_requirements("second", ["demo-lib"])
+        self.assertEqual(source.read_text(), "value = 1")
+        source.write_bytes(b"")
+        self.pip.ensure_requirements("first", ["demo-lib"])
+        self.assertEqual(source.read_text(), "value = 1")
+        self.assertEqual(self.get.call_count, 3)
+        self.assertEqual(self.entry()["plugins"], ["first", "second"])
+
+    def test_legacy_record_works_offline_and_detects_missing_source(self):
+        folder = self.install()
+        record = folder / "demo_lib-1.0.dist-info" / "RECORD"
+        record.parent.mkdir()
+        record.write_text("demo_lib.py,,9\ndemo_lib-1.0.dist-info/RECORD,,\n")
+        self.pip._load_manifest()["packages"]["demo-lib"].pop("files", None)
+        self.pip.ensure_requirements("second", ["demo-lib"])
+        self.assertEqual(self.get.call_count, 1)
+        (folder / "demo_lib.py").unlink()
+        self.pip.ensure_requirements("second", ["demo-lib"])
+        self.assertTrue((folder / "demo_lib.py").is_file())
+        self.assertEqual(self.get.call_count, 2)
+
+    def test_failed_repair_preserves_remaining_files(self):
+        folder = self.install()
+        source = folder / "demo_lib.py"
+        source.write_bytes(b"truncated!")
+        with patch.object(self.pip, "_safe_extract", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                self.pip.ensure_requirements("second", ["demo-lib"])
+        self.assertEqual(source.read_bytes(), b"truncated!")
+        self.assertEqual(self.entry()["plugins"], ["first"])
+
     def test_repair_keeps_original_version_and_owners(self):
         folder = self.install()
         shutil.rmtree(folder)

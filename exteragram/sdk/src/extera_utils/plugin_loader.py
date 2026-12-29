@@ -2964,8 +2964,8 @@ def load_plugin(path: str, plugin_id: str) -> str:
             _unload_record(plugin_id, quiet=True)
             clock.lap("unload previous")
 
-        if meta.get("requirements"):
-            _ensure_requirements(plugin_id, meta["requirements"])
+        if meta.get("requirements") or pip_controller is not None:
+            _ensure_requirements(plugin_id, meta.get("requirements") or ())
             clock.lap("requirements")
 
         _preload_neighbour_plugins(path, plugin_id)
