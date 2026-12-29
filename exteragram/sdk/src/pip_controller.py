@@ -12,6 +12,7 @@ background executor thread, so network I/O here never touches the UI thread.
 PyPI responses are cached in-memory for the process lifetime.
 """
 
+import base64
 import csv
 import io
 import json
@@ -116,6 +117,22 @@ def _manifest_path() -> str:
     return os.path.join(_shared_libs_dir(), "manifest.json")
 
 
+class _ManifestError(RuntimeError):
+    pass
+
+
+def _validate_location(root, name, version, path):
+    if path is None:
+        return
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9.+!_-]*", version):
+        raise _ManifestError(f"invalid package location for {name!r}")
+    parent = os.path.join(root, name)
+    if (path != os.path.join(parent, version) or os.path.islink(root)
+            or os.path.islink(parent) or os.path.islink(path)):
+        raise _ManifestError(f"unexpected package location for {name!r}")
+
+
 def _load_manifest() -> dict:
     global _manifest_cache
     with _lock:
@@ -133,11 +150,12 @@ def _load_manifest() -> dict:
                         or not all(isinstance(owner, str) for owner in entry["plugins"]) \
                         or not isinstance(entry.get("path"), (str, type(None))):
                     raise ValueError(f"invalid package record for {name!r}")
+                _validate_location(os.path.dirname(path), name, entry["version"], entry["path"])
         except FileNotFoundError:
             data = {"packages": {}}
         except (OSError, ValueError) as exc:
             # Never treat unreadable ownership data as an empty first install.
-            raise RuntimeError(f"Cannot read shared dependency manifest: {exc}") from exc
+            raise _ManifestError(f"Cannot read shared dependency manifest: {exc}") from exc
         _manifest_cache = data
         return _manifest_cache
 
@@ -385,6 +403,14 @@ def _verify_digest(normalized_name: str, version: Version, file_info: dict,
             f"PyPI says {expected}, downloaded file is {actual}")
 
 
+def _file_digest(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for chunk in iter(lambda: stream.read(65536), b""):
+            digest.update(chunk)
+    return "sha256=" + base64.urlsafe_b64encode(digest.digest()).rstrip(b"=").decode("ascii")
+
+
 def _download_and_install(normalized_name: str, version: Version, file_info: dict) -> tuple:
     url = file_info.get("url")
     if not url:
@@ -415,16 +441,19 @@ def _download_and_install(normalized_name: str, version: Version, file_info: dic
     except requests.RequestException as e:
         raise RuntimeError(f"failed to download {normalized_name!r} {version}: {e}")
     _verify_digest(normalized_name, version, file_info, payload)
-    target = os.path.join(_shared_libs_dir(), normalized_name, str(version))
+    root = _shared_libs_dir()
+    target = os.path.join(root, normalized_name, str(version))
+    _validate_location(root, normalized_name, str(version), target)
     parent = os.path.dirname(target)
     os.makedirs(parent, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=parent) as staging:
         fresh = os.path.join(staging, "fresh")
         _safe_extract(payload, fresh)
-        files = {
-            os.path.relpath(os.path.join(root, item), fresh): os.path.getsize(os.path.join(root, item))
-            for root, _, names in os.walk(fresh) for item in names
-        }
+        files = {}
+        for folder, _, names in os.walk(fresh):
+            for item in names:
+                file = os.path.join(folder, item)
+                files[os.path.relpath(file, fresh)] = [os.path.getsize(file), _file_digest(file)]
         if not files:
             raise RuntimeError(f"Empty wheel for {normalized_name}")
         backup = os.path.join(staging, "previous")
@@ -436,7 +465,8 @@ def _download_and_install(normalized_name: str, version: Version, file_info: dic
             if os.path.isdir(backup):
                 os.replace(backup, target)
             raise
-    _forget_imports(target)
+    # A same-version repair must preserve module identity for running owners.
+    _clear_finders(target)
     return target, files
 
 
@@ -453,15 +483,23 @@ def _complete(entry):
             if len(records) != 1:
                 return False
             with open(records[0], encoding="utf-8", newline="") as stream:
-                files = {name: int(size) if size else None
-                         for name, _, size in csv.reader(stream)}
+                files = {name: [int(size) if size else None, digest]
+                         for name, digest, size in csv.reader(stream)}
         if not isinstance(files, dict) or not files:
             return False
-        for name, size in files.items():
+        for name, info in files.items():
+            if isinstance(info, list):
+                size, digest = info
+                if not isinstance(digest, str):
+                    return False
+            else:
+                size, digest = info, ""  # size-only inventories
             if os.path.isabs(name) or ".." in name.split(os.sep):
                 return False
             file = os.path.join(path, name)
             if not os.path.isfile(file) or (size is not None and os.path.getsize(file) != size):
+                return False
+            if digest.startswith("sha256=") and _file_digest(file) != digest:
                 return False
         return True
     except (OSError, ValueError, csv.Error):
@@ -471,11 +509,16 @@ def _complete(entry):
 def _forget_imports(path):
     prefix = os.path.abspath(path) + os.sep
     for name, module in sys.modules.copy().items():
-        if not isinstance(module, types.ModuleType):
+        if not issubclass(type(module), types.ModuleType):
             continue
-        origin = vars(module).get("__file__")
+        origin = types.ModuleType.__getattribute__(module, "__dict__").get("__file__")
         if isinstance(origin, str) and origin.startswith(prefix) and sys.modules.get(name) is module:
             sys.modules.pop(name, None)
+    _clear_finders(path)
+
+
+def _clear_finders(path):
+    prefix = os.path.abspath(path) + os.sep
     for cached in sys.path_importer_cache.copy():
         if cached == path or (isinstance(cached, str) and cached.startswith(prefix)):
             sys.path_importer_cache.pop(cached, None)
@@ -494,7 +537,11 @@ def ensure_requirements(plugin_id: str, requirements) -> None:
     """
     parsed = _active_requirements(requirements or ())
     if not parsed:
-        remove_requirements(plugin_id)
+        try:
+            remove_requirements(plugin_id)
+        except _ManifestError as exc:
+            # A broken inventory must not disable unrelated dependency-free plugins.
+            print(f"[exteraless:pip] {exc}", file=sys.stderr)
         return
     with _mutation_lock:
         previous = _load_manifest()["packages"]
@@ -611,12 +658,16 @@ def _reconcile(plugin_id, active, previous, updated):
             del updated[name]
     if updated == previous:
         return
-    _commit_packages(updated)
     retained = {entry.get("path") for entry in updated.values()}
-    for entry in previous.values():
+    retired = []
+    root = _shared_libs_dir()
+    for name, entry in previous.items():
         path = entry.get("path")
-        if not path or path in retained:
-            continue
+        if path and path not in retained:
+            _validate_location(root, name, entry["version"], path)
+            retired.append(path)
+    _commit_packages(updated)
+    for path in retired:
         while path in sys.path:
             sys.path.remove(path)
         _forget_imports(path)

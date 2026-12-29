@@ -130,6 +130,63 @@ class SharedRequirements(unittest.TestCase):
         self.assertEqual(source.read_bytes(), b"truncated!")
         self.assertEqual(self.entry()["plugins"], ["first"])
 
+    def test_equal_size_corruption_is_repaired(self):
+        source = self.install() / "demo_lib.py"
+        source.write_bytes(b"value = 7")
+        self.pip._manifest_cache = None
+        self.pip.ensure_requirements("first", ["demo-lib"])
+        self.assertEqual(source.read_bytes(), b"value = 1")
+        self.assertEqual(self.get.call_count, 2)
+
+    def test_repair_keeps_loaded_module_for_other_owner(self):
+        source = self.install() / "demo_lib.py"
+        with patch.dict(sys.modules):
+            sys.modules.pop("demo_lib", None)
+            old = importlib.import_module("demo_lib")
+            source.unlink()
+            self.pip.ensure_requirements("second", ["demo-lib"])
+            self.assertTrue(source.is_file())
+            self.assertIs(importlib.import_module("demo_lib"), old)
+
+    def test_cleanup_does_not_trigger_lazy_module_attributes(self):
+        class Lazy(type(sys)):
+            def __getattribute__(self, attr):
+                raise RuntimeError("unrelated lazy import")
+        folder = self.install()
+        with patch.dict(sys.modules, {"other_lazy_module": Lazy("other_lazy_module")}):
+            self.pip.remove_requirements("first")
+        self.assertFalse(folder.exists())
+
+    def test_unrelated_folder_in_invalid_manifest_is_never_deleted(self):
+        folder = self.install()
+        other = folder.parents[2] / "other-plugin"
+        other.mkdir()
+        self.pip._load_manifest()["packages"]["demo-lib"]["path"] = str(other)
+        self.pip._save_manifest()
+        self.pip._manifest_cache = None
+        with self.assertRaises(RuntimeError):
+            self.pip.remove_requirements("first")
+        self.assertTrue(other.is_dir())
+        self.assertTrue(folder.is_dir())
+
+    def test_cached_path_rechecked_before_removing_owner(self):
+        folder = self.install()
+        original = folder.parent
+        moved = original.with_name("moved")
+        original.rename(moved)
+        original.symlink_to(moved, target_is_directory=True)
+        with self.assertRaises(RuntimeError):
+            self.pip.remove_requirements("first")
+        self.assertTrue((moved / "1.0" / "demo_lib.py").exists())
+        self.assertEqual(self.entry()["plugins"], ["first"])
+
+    def test_corrupt_manifest_does_not_block_dependency_free_plugin(self):
+        manifest = Path(self.pip._manifest_path())
+        manifest.write_bytes(b"{")
+        self.pip._manifest_cache = None
+        self.pip.ensure_requirements("unrelated", [])
+        self.assertEqual(manifest.read_bytes(), b"{")
+
     def test_repair_keeps_original_version_and_owners(self):
         folder = self.install()
         shutil.rmtree(folder)
