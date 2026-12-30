@@ -14,6 +14,10 @@ pub struct Options {
     preview: bool,
     #[arg(long)]
     both: bool,
+    #[arg(long, requires = "combined")]
+    previous: Option<PathBuf>,
+    #[arg(long, requires = "previous")]
+    combined: Option<PathBuf>,
     directory: PathBuf,
     output: PathBuf,
     host: String,
@@ -113,6 +117,39 @@ pub fn sign_pair(
     }
     catalog::save(out, &signed, Some(pin))
 }
+// entiny: the higher sequence lets a client that read the Telegram mirror still accept the GitHub catalog
+pub fn combine(
+    c: &Catalog,
+    previous: &Path,
+    out: &Path,
+    key: &SigningKey,
+    pin: &VerifyingKey,
+    previous_pin: &VerifyingKey,
+) -> Result<usize> {
+    let prior = catalog::verify(
+        &catalog::load(previous)?,
+        previous_pin,
+        catalog::now(),
+        1,
+        true,
+    )?;
+    ensure!(prior.sequence < c.sequence, "previous catalog is not older");
+    let mut combined = c.clone();
+    combined.sequence += 1;
+    let carried = prior
+        .engines
+        .into_iter()
+        .filter(|old| c.engines.iter().all(|new| new.host_api != old.host_api));
+    combined.engines.extend(carried);
+    let signed = catalog::sign(&combined, key)?;
+    let checked = catalog::verify(&signed, pin, catalog::now(), combined.sequence, false)?;
+    ensure!(
+        checked == combined,
+        "combined catalog changed while signing"
+    );
+    catalog::save(out, &signed, Some(pin))?;
+    Ok(combined.engines.len() - c.engines.len())
+}
 pub fn sign(o: Options) -> Result<()> {
     let catalog = prepare(
         &o.directory,
@@ -125,17 +162,21 @@ pub fn sign(o: Options) -> Result<()> {
     if o.preview {
         let key = SigningKey::random(&mut OsRng);
         sign_pair(&o.directory, &o.output, &catalog, &key, key.verifying_key())?;
+        if let (Some(previous), Some(combined)) = (&o.previous, &o.combined) {
+            let pin = key.verifying_key();
+            combine(&catalog, previous, combined, &key, pin, &catalog::pin()?)?;
+        }
         println!("Preview signed with an ephemeral key. Official clients will reject it.");
     } else {
         ensure!(o.release, "missing signing mode");
         workflow()?;
-        sign_pair(
-            &o.directory,
-            &o.output,
-            &catalog,
-            &catalog::private(&env::var("ENGINE_SIGNING_KEY")?)?,
-            &catalog::pin()?,
-        )?;
+        let key = catalog::private(&env::var("ENGINE_SIGNING_KEY")?)?;
+        let pin = catalog::pin()?;
+        sign_pair(&o.directory, &o.output, &catalog, &key, &pin)?;
+        if let (Some(previous), Some(combined)) = (&o.previous, &o.combined) {
+            let count = combine(&catalog, previous, combined, &key, &pin, &pin)?;
+            println!("Carried {count} older packages into the GitHub catalog");
+        }
         println!(
             "Signed and verified {} packages for {}",
             catalog.engines.len(),

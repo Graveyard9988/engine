@@ -258,10 +258,15 @@ jobs:
         run: |
           ENGINE_ABI=armeabi-v7a target/debug/engine check-pair arm7 "$HOST" "$VERSION"
           cp arm7/*.egengine packs/
+      - name: Fetch the published catalog to keep older host APIs
+        if: inputs.update_existing == false
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo entinyGram/engine -p catalog.json -p catalog.sig -D previous
       - name: Sign and verify the catalog
         env:
           ENGINE_SIGNING_KEY: ${{ secrets.ENGINE_SIGNING_KEY }}
-        run: target/debug/engine release --release ${{ inputs.abi == 'both' && '--both' || '' }} packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
+        run: target/debug/engine release --release ${{ inputs.abi == 'both' && '--both' || '' }} ${{ inputs.update_existing == false && '--previous previous --combined combined' || '' }} packs signed "$HOST" "$VERSION" "$GITHUB_RUN_ID"
       - name: Update the verified release for this build
         if: inputs.update_existing
         env:
@@ -275,7 +280,7 @@ jobs:
           gh release create "engines-$HOST" --repo entinyGram/engine --target "$GITHUB_SHA" \
             --title "Plugin engines $VERSION · ${HOST:0:7}" \
             --notes "${{ inputs.abi == 'both' && 'ARM64 and ARMv7' || 'ARM64' }}, Android 8–17. Android sources https://github.com/entinyGram/android/commit/$HOST" \
-            packs/*.egengine signed/catalog.json signed/catalog.sig
+            packs/*.egengine combined/catalog.json combined/catalog.sig
       - name: Mirror signed engines to Telegram
         env:
           ENGINE_MIRROR_BOT_TOKEN: ${{ secrets.ENGINE_MIRROR_BOT_TOKEN }}
