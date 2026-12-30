@@ -316,7 +316,9 @@ fn edit(value: &Value) -> Result<Edit> {
         alternatives: strings(value.get("alternatives"))?,
         variants: entries(value.get("variants"), |item| {
             Ok((
-                item.get("requires").and_then(Value::as_str).map(str::to_owned),
+                item.get("requires")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
                 field(item, "before")?.to_owned(),
                 field(item, "after")?.to_owned(),
             ))
@@ -750,7 +752,10 @@ fn choose_edit_path<'a>(root: &Path, edit: &'a Edit) -> Result<&'a str> {
 fn edit_bytes(data: &[u8], edit: &Edit) -> Result<Vec<u8>> {
     let text = utf8(data)?;
     for (requires, before, after) in &edit.variants {
-        if requires.as_ref().is_some_and(|marker| !text.contains(marker.as_str())) {
+        if requires
+            .as_ref()
+            .is_some_and(|marker| !text.contains(marker.as_str()))
+        {
             continue;
         }
         let mut found = HashSet::new();

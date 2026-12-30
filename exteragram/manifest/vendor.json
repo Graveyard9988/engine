@@ -381,6 +381,21 @@
   ],
   "vendor_edits": [
     {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                Object replacement = r.replacement(org.telegram.tgnet.TLRPC.Update.class);",
+      "after": "                Class<?> family = update.getClass();\n                while (family.getSuperclass() != org.telegram.tgnet.TLObject.class && family.getSuperclass() != null) {\n                    family = family.getSuperclass();\n                }\n                Object replacement = r.replacement(family);"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginsController.java",
+      "before": "                Object replacement = r.replacement(org.telegram.tgnet.TLRPC.Updates.class);",
+      "after": "                Class<?> family = updates.getClass();\n                while (family.getSuperclass() != org.telegram.tgnet.TLObject.class && family.getSuperclass() != null) {\n                    family = family.getSuperclass();\n                }\n                Object replacement = r.replacement(family);"
+    },
+    {
+      "path": "engine/exteragram/engine/java/app/exteraless/plugins/PluginServices.java",
+      "before": "        return ConnectionsManager.getInstance(account).sendRequest(request, delegate);",
+      "after": "        // entiny: the parameter is TLMethod since telegram 13.5.0 and TLObject before, one build serves both\n        ConnectionsManager manager = ConnectionsManager.getInstance(account);\n        for (java.lang.reflect.Method method : ConnectionsManager.class.getMethods()) {\n            Class<?>[] types = method.getParameterTypes();\n            if (method.getName().equals(\"sendRequest\") && types.length == 2 && types[1] == RequestDelegate.class && types[0].isInstance(request)) {\n                try {\n                    return (Integer) method.invoke(manager, request, delegate);\n                } catch (ReflectiveOperationException e) {\n                    throw new IllegalStateException(e);\n                }\n            }\n        }\n        throw new IllegalArgumentException(\"not a TL method: \" + request);"
+    },
+    {
       "path": "engine/exteragram/engine/java/app/exteraless/plugins/utils/ClassProxyFactory.java",
       "before": "    private static ClassLoader appClassLoader() {\n        if (ApplicationLoader.applicationContext != null) {\n            return ApplicationLoader.applicationContext.getClassLoader();\n        }\n        return ClassProxyFactory.class.getClassLoader();\n    }",
       "after": "    private static ClassLoader appClassLoader() {\n        return ClassProxyFactory.class.getClassLoader();\n    }"

@@ -13,6 +13,7 @@
 
 import importlib as _importlib
 import importlib.util as _importlib_util
+import re as _re
 import sys as _sys
 import types as _types
 
@@ -148,6 +149,22 @@ _PREFIXES = (
 _resolve_cache = {}
 _field_shape_cache = {}
 _NO_SHAPE = object()
+
+
+_OLD_TL = _re.compile(r"org\.telegram\.tgnet\.(TLRPC|tl\.TL_\w+)[.$](\w+)")
+
+
+def moved_tl(jclass, name):
+    """Current name of a TL class the host has moved, or None; `jclass` must be unguarded or host-safe."""
+    match = _OLD_TL.fullmatch(name) if isinstance(name, str) else None
+    if match is None:
+        return None
+    try:
+        host = jclass("desu.inugram.helpers.plugins.tl.TlAliases").INSTANCE
+        found = host.resolve(f"org.telegram.tgnet.{match[1]}${match[2]}")
+        return None if found is None else str(found.getName())
+    except Exception:
+        return None
 
 
 def resolve(name):

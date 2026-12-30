@@ -1345,7 +1345,7 @@ def _fill_aliased_java_names(module, name, fromlist):
     dex = [n for n in fromlist if name == "dalvik.system" and str(n).endswith("ClassLoader")]
     if not missing and not dex:
         return module
-    from .class_aliases import PLUGIN_DEX_LOADERS, resolve
+    from .class_aliases import PLUGIN_DEX_LOADERS, moved_tl, resolve
     import java
     import types
     found = {}
@@ -1354,7 +1354,7 @@ def _fill_aliased_java_names(module, name, fromlist):
             found[n] = java.jclass(f"{name}.{n}")
     for n in missing:
         full = f"{name}.{n}"
-        if resolve(full) != full:
+        if resolve(full) != full or moved_tl(java.jclass, full) is not None:
             try:
                 found[n] = java.jclass(full)
             except Exception:
@@ -2071,11 +2071,20 @@ def _install_jclass_guard() -> None:
         if original is None or getattr(original, "_exteraless_guard", False):
             return
 
-        from .class_aliases import resolve, adapt
+        from .class_aliases import resolve, adapt, moved_tl
+
+        def load(name, *args, **kwargs):
+            try:
+                return original(name, *args, **kwargs)
+            except Exception:
+                moved = moved_tl(original, name)
+                if moved is None:
+                    raise
+                return original(moved, *args, **kwargs)
 
         def jclass(name, *args, **kwargs):
             if type(name) is str and plain_java_class(name):
-                return original(name, *args, **kwargs)
+                return load(name, *args, **kwargs)
             requested = name
             try:
                 name = resolve(name)
@@ -2093,7 +2102,7 @@ def _install_jclass_guard() -> None:
                 raise
             except Exception:
                 pass  # сломанная проверка не должна ломать доступ к Java
-            found = original(name, *args, **kwargs)
+            found = load(name, *args, **kwargs)
             try:
                 return adapt(requested, found)
             except Exception:
@@ -2764,43 +2773,53 @@ _TL_CONTAINERS = (
     "update", "stories", "account", "chatlists", "stars", "bots", "phone", "payments",
     "stats", "forum", "fragment", "iv", "aicompose", "communities", "ephemeral", "keyboard",
 )
-_TL_REFERENCE = re.compile(r"TLRPC\.(TL_\w+)")
+_TL_REFERENCE = re.compile(r"\b(TLRPC|TL_\w+)\.([A-Za-z_]\w*)")
 _TL_MISSING = set()
 
 
 def _attach_moved_tl_classes(path: str) -> None:
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as source:
-            names = set(_TL_REFERENCE.findall(source.read()))
+            references = set(_TL_REFERENCE.findall(source.read())) - _TL_MISSING
     except Exception:
         return
-    if not names:
+    if not references:
         return
     try:
         from java import jclass
-        tlrpc = jclass("org.telegram.tgnet.TLRPC")
+        from .class_aliases import moved_tl
     except Exception:
         return
-    for name in names:
-        if name in _TL_MISSING:
+    for owner, name in references:
+        container = "org.telegram.tgnet." + ("TLRPC" if owner == "TLRPC" else f"tl.{owner}")
+        try:
+            holder = jclass(container)
+        except Exception:
             continue
         try:
-            getattr(tlrpc, name)
+            getattr(holder, name)
             continue
         except Exception:
             pass
-        for container in _TL_CONTAINERS:
-            try:
-                moved = jclass(f"org.telegram.tgnet.tl.TL_{container}${name}")
-            except Exception:
-                continue
-            try:
-                _set_class_attr(tlrpc, name, moved)
-            except Exception:
-                pass
-            break
-        else:
-            _TL_MISSING.add(name)
+        moved = None
+        if owner == "TLRPC" and name.startswith("TL_"):
+            for candidate in _TL_CONTAINERS:
+                try:
+                    moved = jclass(f"org.telegram.tgnet.tl.TL_{candidate}${name}")
+                    break
+                except Exception:
+                    continue
+        try:
+            if moved is None:
+                target = moved_tl(jclass, f"{container}${name}")
+                if target is not None:
+                    moved = jclass(target)
+            if moved is None:
+                _TL_MISSING.add((owner, name))
+            else:
+                _set_class_attr(holder, name, moved)
+        except Exception:
+            pass
 
 
 def _import_module(path: str, plugin_id: str):
