@@ -58,6 +58,7 @@ struct Edit {
     before: String,
     after: String,
     alternatives: Vec<String>,
+    variants: Vec<(Option<String>, String, String)>,
 }
 
 struct Mapping {
@@ -264,6 +265,7 @@ impl Manifest {
             before,
             after,
             alternatives: Vec::new(),
+            variants: Vec::new(),
             moved_to: None,
         });
     }
@@ -312,6 +314,13 @@ fn edit(value: &Value) -> Result<Edit> {
         before: field(value, "before")?.to_owned(),
         after: field(value, "after")?.to_owned(),
         alternatives: strings(value.get("alternatives"))?,
+        variants: entries(value.get("variants"), |item| {
+            Ok((
+                item.get("requires").and_then(Value::as_str).map(str::to_owned),
+                field(item, "before")?.to_owned(),
+                field(item, "after")?.to_owned(),
+            ))
+        })?,
     })
 }
 
@@ -740,6 +749,25 @@ fn choose_edit_path<'a>(root: &Path, edit: &'a Edit) -> Result<&'a str> {
 
 fn edit_bytes(data: &[u8], edit: &Edit) -> Result<Vec<u8>> {
     let text = utf8(data)?;
+    for (requires, before, after) in &edit.variants {
+        if requires.as_ref().is_some_and(|marker| !text.contains(marker.as_str())) {
+            continue;
+        }
+        let mut found = HashSet::new();
+        occurrences(text, after, &mut found)?;
+        occurrences(text, before, &mut found)?;
+        if !found.is_empty() {
+            let variant = Edit {
+                path: edit.path.clone(),
+                moved_to: None,
+                before: before.clone(),
+                after: after.clone(),
+                alternatives: Vec::new(),
+                variants: Vec::new(),
+            };
+            return edit_bytes(data, &variant);
+        }
+    }
     let mut after = HashSet::new();
     occurrences(text, &edit.after, &mut after)?;
     let mut before = HashSet::new();
@@ -1361,6 +1389,7 @@ mod tests {
             before: "anchor\nbody".into(),
             after: "anchor\nbody\nhook".into(),
             alternatives: vec!["old\nbody".into()],
+            variants: Vec::new(),
             moved_to: None,
         };
         let data = b"\xef\xbb\xbfintro\r\nanchor\r\nbody\r\nend\r\n";
