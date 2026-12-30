@@ -157,7 +157,7 @@ fn check_pair(c: &Catalog, host: &str, version: &str) -> Result<()> {
             .find(|e| e.id == id)
             .context("missing engine")?;
         ensure!(
-            *e == release::entry(id, host, version, ARM, e.size, e.sha256.clone()),
+            *e == release::entry(id, host, version, ARM, e.host_api, e.size, e.sha256.clone()),
             "unexpected target"
         );
     }

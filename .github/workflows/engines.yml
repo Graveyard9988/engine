@@ -218,7 +218,7 @@ jobs:
           mapfile -t runtime < <(find "$HOME/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0" -type f -name 'chaquopy_java-17.2.0.jar')
           test "${#runtime[@]}" = 1
           cargo run --locked -- assemble --apk ../android/worktree/TMessagesProj_App/build/outputs/apk/release/app.apk \
-            --version "$VERSION" --host-build "$HOST" --sdk "$ANDROID_HOME" --chaquopy "${runtime[0]}" --out packs
+            --android ../android --version "$VERSION" --host-build "$HOST" --sdk "$ANDROID_HOME" --chaquopy "${runtime[0]}" --out packs
           cargo run --locked -- check-pair packs "$HOST" "$VERSION" --android ../android | tee "$RUNNER_TEMP/verification"
           grep -E '^[0-9a-f]{64}  ' "$RUNNER_TEMP/verification" >> "$GITHUB_STEP_SUMMARY"
 

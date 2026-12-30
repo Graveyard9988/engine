@@ -5,6 +5,8 @@ pub struct Options {
     #[arg(long)]
     apk: PathBuf,
     #[arg(long)]
+    android: PathBuf,
+    #[arg(long)]
     host_build: String,
     #[arg(long)]
     version: String,
@@ -128,6 +130,7 @@ pub fn build(o: Options) -> Result<()> {
         "invalid provider APK"
     );
     let abi = abi()?;
+    let host_api = host_api(&o.android)?;
     let prefix = format!("lib/{abi}/");
     fs::create_dir_all(&o.out)?;
     let tmp = tempfile::tempdir_in(&o.out)?;
@@ -170,7 +173,15 @@ pub fn build(o: Options) -> Result<()> {
         let dest = o.out.join(&name);
         let stage = tmp.path().join(&name);
         ensure!(!dest.try_exists()?, "output already exists");
-        result[id] = packs::pack(&files, &stage, id, &o.host_build, &o.version, 1, &abi)?;
+        result[id] = packs::pack(
+            &files,
+            &stage,
+            id,
+            &o.host_build,
+            &o.version,
+            host_api,
+            &abi,
+        )?;
         result[id]["path"] = json!(dest);
         outputs.push((stage, dest));
     }
@@ -182,4 +193,14 @@ pub fn build(o: Options) -> Result<()> {
 }
 fn python_for(id: &str) -> &'static [&'static str] {
     if id == "extera" { &packs::PYTHON } else { &[] }
+}
+
+fn host_api(android: &Path) -> Result<u32> {
+    let source = fs::read_to_string(
+        android.join("src/core/src/main/java/desu/inugram/core/engines/EngineArchive.java"),
+    )?;
+    match source.split_once("int HOST_API = ") {
+        Some((_, tail)) => Ok(tail.split(';').next().unwrap_or_default().trim().parse()?),
+        None => Ok(1),
+    }
 }

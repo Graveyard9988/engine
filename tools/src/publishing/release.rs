@@ -38,14 +38,22 @@ pub fn target(host: &str, version: &str) -> Result<()> {
     );
     Ok(())
 }
-pub fn entry(id: &str, host: &str, version: &str, abi: &str, size: u64, hash: String) -> Entry {
+pub fn entry(
+    id: &str,
+    host: &str,
+    version: &str,
+    abi: &str,
+    host_api: u16,
+    size: u64,
+    hash: String,
+) -> Entry {
     Entry {
         id: id.into(),
         host_build: host.into(),
         version: version.into(),
         release_tag: format!("engines-{host}"),
         abi: abi.into(),
-        host_api: 1,
+        host_api,
         min_android_api: 26,
         max_android_api: 37,
         asset: format!("{id}-{version}-{abi}.egengine"),
@@ -66,9 +74,11 @@ pub fn prepare(
         let Some(h) = h else { continue };
         target(h, version)?;
         for id in IDS {
-            let (size, digest) =
-                catalog::digest(&dir.join(format!("{id}-{version}-{abi}.egengine")))?;
-            engines.push(entry(id, h, version, abi, size, digest));
+            let path = dir.join(format!("{id}-{version}-{abi}.egengine"));
+            let (size, digest) = catalog::digest(&path)?;
+            // entiny: check-pair rejects unreadable manifests before signing, so 1 is only the legacy default
+            let api = crate::packaging::packs::host_api(&path).unwrap_or(1);
+            engines.push(entry(id, h, version, abi, api, size, digest));
         }
     }
     Ok(Catalog {

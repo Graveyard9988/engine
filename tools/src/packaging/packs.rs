@@ -248,6 +248,13 @@ pub fn export(o: Options, id: &str) -> Result<()> {
     );
     Ok(())
 }
+pub fn host_api(path: &Path) -> Option<u16> {
+    let data = read(path, MAX).ok()?;
+    let mut files =
+        archive::extract(Cursor::new(&data), 257, MAX + 65536, |n| n == "engine.json").ok()?;
+    let manifest = archive::json(&files.remove("engine.json")?).ok()?;
+    u16::try_from(manifest["hostApi"].as_u64()?).ok()
+}
 struct Verified {
     id: String,
     host: String,
@@ -263,7 +270,10 @@ fn verify(path: &Path, abi: &str) -> Result<Verified> {
     ensure!(bytes.len() <= 65536, "oversized manifest");
     let m = archive::json(&bytes)?;
     ensure!(
-        m["abi"] == abi && m["schema"] == 1 && m["hostApi"] == 1 && m["files"] == rows(&files),
+        m["abi"] == abi
+            && m["schema"] == 1
+            && m["hostApi"].as_u64().is_some_and(|api| api > 0)
+            && m["files"] == rows(&files),
         "inventory or profile mismatch"
     );
     let id = m["engineId"].as_str().context("missing id")?;
