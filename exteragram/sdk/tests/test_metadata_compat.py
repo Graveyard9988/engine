@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from extera_utils import metadata_parser as parser
@@ -144,3 +145,28 @@ class Sample(BasePlugin):
                              capture_output=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(json.loads(run.stdout)["name"], "نمونه")
+
+
+    def test_elyx_python_wrapped_fields_in_archive(self):
+        path = self.folder / "example.elyx"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("refmap.json", '{"metainfo":"meta.py"}'.encode("utf-8-sig"))
+            archive.writestr("meta.py", self.header + '__category__ = ["tools"]\n__version__ = "2.0"\n')
+        meta = elyx.read_metadata(str(path))
+        self.assertEqual((meta["id"], meta["name"], meta["version"], meta["category"]),
+                         ("sample_plugin", "نمونه", "2.0", "tools"))
+
+    def test_elyx_python_does_not_inherit_module_name_or_private_fields(self):
+        raw = elyx.parse_mapping_file("meta.py", b'id="ab"\n_hidden=1\n')
+        self.assertEqual(raw, {"id": "ab"})
+        with self.assertRaises(elyx.MetainfoError):
+            elyx.build_metadata(raw)
+        self.assertEqual(elyx.parse_mapping_file("en.py", b'__id__="aa"\nlabel="A"', what="localization"),
+                         {"label": "A"})
+
+    def test_elyx_plain_keys_win_and_categories_are_scalar(self):
+        raw = elyx.parse_mapping_file("meta.py", b'__id__="ab"\nid="cd"\nname="Test"\n__category__=3')
+        self.assertEqual(elyx.build_metadata(raw)["id"], "cd")
+        self.assertEqual(elyx.build_metadata(raw)["category"], 3)
+        for value in (True, [], ["a", "b"], {}):
+            self.assertIsNone(elyx.build_metadata(dict(raw, category=value))["category"])

@@ -55,7 +55,14 @@ def _normalize_keys(raw: Dict[str, Any]) -> Dict[str, Any]:
     return normalized
 
 
-def _exec_python_mapping(name: str, source: str) -> Dict[str, Any]:
+_WRAPPED_FIELDS = {
+    "__id__", "__name__", "__version__", "__description__", "__author__", "__icon__",
+    "__category__", "__app_version__", "__min_version__", "__sdk_version__", "__beta__",
+    "__permissions__", "__requirements__", "__requires__",
+}
+
+
+def _exec_python_mapping(name: str, source: str, *, metainfo: bool) -> Dict[str, Any]:
     """Execute a .py metadata/locale file and collect simple public values."""
     namespace: Dict[str, Any] = {"__name__": "__elyx_data__", "__file__": name}
     try:
@@ -64,7 +71,11 @@ def _exec_python_mapping(name: str, source: str) -> Dict[str, Any]:
         raise MetainfoError(f"cannot execute Python file {name}: {type(e).__name__}: {e}")
     collected: Dict[str, Any] = {}
     for key, value in namespace.items():
-        if key.startswith("_") or callable(value):
+        if key.startswith("_") and not (metainfo and key in _WRAPPED_FIELDS):
+            continue
+        if key == "__name__" and value == "__elyx_data__":
+            continue
+        if callable(value):
             continue
         if isinstance(value, (str, int, float, bool, list, tuple, dict)) or value is None:
             collected[key] = value
@@ -82,7 +93,7 @@ def parse_mapping_file(name: str, data: bytes, *, what: str = "metainfo") -> Dic
         if lowered.endswith(".json"):
             parsed = json.loads(text)
         elif lowered.endswith(".py"):
-            parsed = _exec_python_mapping(name, text)
+            parsed = _exec_python_mapping(name, text, metainfo=what == "metainfo")
         else:
             parsed = yaml.safe_load(text)
     except MetainfoError:
@@ -183,6 +194,12 @@ def build_metadata(raw: Dict[str, Any],
     else:
         description = resolve_placeholders(str(description), string_lookup)
 
+    category = meta.get("category")
+    if isinstance(category, list) and len(category) == 1:
+        category = category[0]
+    if type(category) not in (str, int):
+        category = None
+
     author = meta.get("author") or "Unknown author"
 
     declared_permissions = "permissions" in meta
@@ -198,6 +215,7 @@ def build_metadata(raw: Dict[str, Any],
         "id": plugin_id,
         "name": name.strip(),
         "description": description,
+        "category": category,
         "author": str(author),
         "version": version,
         "icon": meta.get("icon") or None,

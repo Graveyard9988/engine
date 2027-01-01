@@ -157,7 +157,7 @@ def find_metainfo_member(zf: zipfile.ZipFile, refmap: Dict[str, str]) -> str:
 
 def parse_refmap(name: str, data: bytes) -> Dict[str, str]:
     """Parse a refmap file (YAML or JSON by extension) into a str->str mapping."""
-    text = data.decode("utf-8")
+    text = data.decode("utf-8-sig")
     try:
         if name.endswith(".json"):
             parsed = json.loads(text)
